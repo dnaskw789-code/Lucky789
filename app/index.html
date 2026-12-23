@@ -44,6 +44,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}
 .lgbtn{background:transparent;color:var(--ink);border-color:#5a5075}
 .lgbtn.ld{padding-left:12px;padding-right:12px;color:var(--mut)}
 .lgbtn.ld .spin.sm{margin-right:6px}
+.bkp{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid #b9707f;background:#2c1b24;color:#f2b8c2;font-size:14px;line-height:1.55}
 .win{margin-top:8px;font-size:15px;color:var(--hdmut)}
 #lgpanel{margin-top:14px;background:rgba(0,0,0,.28);color:var(--ink);border-radius:14px;padding:14px 16px}
 #lgpanel[hidden]{display:none}
@@ -299,7 +300,9 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AI={model:'claude-opus-5-5',modelTier:'complex',effort:'high'};
+/* The user's choice: Sonnet at the highest effort a page can ask for. Haiku only when the usage limit is reached. */
+const AI={model:'claude-sonnet-5-6',modelTier:'default',effort:'high'};
+const AI_BACKUP={model:'claude-haiku-5-5',modelTier:'quick',effort:'high'};
 /* region -> country -> [id, Thai name, English name for search, main?, 'c' = cup / not a division] */
 const REGIONS=[
  {r:'ถ้วยทวีปและทีมชาติ',c:[
@@ -511,7 +514,7 @@ function setLeagues(ids){S.leagues=[...new Set(ids)];keepLeagues();drawLeagues()
 
 /* ---------- Claude ---------- */
 const ERR={image_rejected:'ใช้ภาพนี้ไม่ได้ ลองภาพอื่น (JPG หรือ PNG ไม่เกิน 20 MB)',images_unavailable:'มุมมองนี้ส่งภาพให้ Claude ไม่ได้',not_granted:'ยังไม่ได้อนุญาตให้หน้านี้ใช้ Claude',sampling_disabled:'บัญชีนี้ใช้ Claude ในหน้านี้ไม่ได้',capability_disabled:'มุมมองนี้ใช้ Claude ไม่ได้',rate_limited:'ใช้งานถี่เกินไปหรือถึงลิมิตของแพ็กเกจ รอสักครู่แล้วกดใหม่',session_expired:'กรุณาเข้าสู่ระบบ Claude ใหม่',refused:'Claude ปฏิเสธคำขอนี้ ลองเปลี่ยนลีกหรือวัน',empty_completion:'Claude ไม่ได้ส่งคำตอบ ลองใหม่อีกครั้ง',invalid_json:'อ่านผลไม่ได้ ลองกดใหม่อีกครั้ง',prompt_too_large:'คำขอยาวเกินไป ลดจำนวนรายการ',cancelled:'หยุดแล้ว'};
-const fail=e=>say(ERR[e?.code]||'เกิดข้อผิดพลาดชั่วคราว ลองใหม่อีกครั้ง');
+const fail=e=>say(e?.reason==='usage_limit'?'โควต้า Claude หมดแล้ว ใช้ไม่ได้ทั้ง Sonnet และรุ่นสำรอง รอให้โควต้ารีเซ็ตแล้วกดใหม่':ERR[e?.code]||'เกิดข้อผิดพลาดชั่วคราว ลองใหม่อีกครั้ง');
 const CK='<span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function say(t){const m=$('#msg');m.classList.remove('done');m.textContent=t||'';m.hidden=!t}
 function sayDone(head,rest){const m=$('#msg');m.classList.add('done');m.innerHTML=`${CK}<span><b>${esc(head)}</b>${rest?` · ${esc(rest)}`:''}</span>`;m.hidden=false}
@@ -551,10 +554,21 @@ function drawFresh(){
   e.textContent=`ข้อมูลล่าสุด ${dTh(new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}))} ${hhmm(t)} น. (${ago})${min>=60?' · กด “วิเคราะห์” อีกครั้งเพื่อวิเคราะห์ใหม่ด้วยข้อมูลล่าสุด':''}`;
 }
 function parseJ(t){try{return JSON.parse(t)}catch(e){}const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m)try{return JSON.parse(m[1])}catch(e){}const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}return null}
+async function think(input,opts,onBackup){
+  try{return await sample(input,{...opts,...AI})}
+  catch(e){
+    if(e?.code!=='rate_limited'||e.reason!=='usage_limit'||opts.signal?.aborted)throw e;
+    onBackup?.();
+    return{...await sample(input,{...opts,...AI_BACKUP}),backup:true};
+  }
+}
+const isBackup=r=>!!r.backup||r.modelTierApplied==='quick';
+const aiName=r=>isBackup(r)?'Haiku (รุ่นสำรอง)':r.modelApplied===AI.model?'Sonnet 5.6 ระดับสูง':r.modelTierApplied==='complex'?'Opus':'Sonnet (รุ่นมาตรฐาน)';
 async function ask(prompt,txt){
   if(!sample)throw{code:'not_granted'};
   ctl=new AbortController();setBusy(true,txt);
-  try{const r=await sample(prompt,{...AI,signal:ctl.signal,cache:false,webSearch:true,onText:()=>{$('#bmsg').textContent=`${txt} · กำลังเขียนผล`}});const j=parseJ(r.text);if(!j)throw{code:'invalid_json'};return{j,r}}
+  let low='';
+  try{const r=await think(prompt,{signal:ctl.signal,cache:false,webSearch:true,onText:()=>{$('#bmsg').textContent=`${txt}${low} · กำลังเขียนผล`}},()=>{low=' (รุ่นสำรอง)';$('#bmsg').textContent=`${txt} · โควต้า Sonnet หมด ใช้รุ่นสำรอง`});const j=parseJ(r.text);if(!j)throw{code:'invalid_json'};return{j,r}}
   finally{setBusy(false)}
 }
 const FIELDS=`{"league":"ชื่อรายการภาษาไทย","kickoff":"YYYY-MM-DD HH:mm (Thailand time)","homeEn":"home team English name","awayEn":"away team English name","live":null,"xgHome":1.6,"xgAway":1.1,"ahLine":-0.5,"ouLine":2.75,"confidence":4,"summary":"สรุป 2 ประโยค","keys":["เหตุผลสนับสนุน ไม่เกิน 4 ข้อ"],"risks":["ความเสี่ยง ไม่เกิน 2 ข้อ"],"market":"ราคาตลาดที่พบ เช่น 1X2 1.48/5.0/6.0, สูง 2.5 @1.22","refOdds":{"source":"site name, and bookmaker if shown","ahLine":-0.5,"ahHome":1.95,"ahAway":1.93,"ouLine":2.75,"over":1.9,"under":1.98},"sources":["ชื่อเว็บไซต์ที่ใช้ ไม่ต้องใส่ลิงก์"]}`;
@@ -633,16 +647,18 @@ async function runMain(mode,o={}){
     const same1=(x,m)=>x.id===m.id||x.kickoff===m.kickoff&&(slug(x.homeEn)===slug(m.homeEn)||slug(x.awayEn)===slug(m.awayEn));
     const got=(Array.isArray(j.matches)?j.matches:[]).map(norm).filter(Boolean).map(m=>{const p=prev.find(x=>x.id===m.id)||prev.find(x=>same1(x,m));if(p)m.id=p.id;return m}).filter((m,i,a)=>!cur.some(c=>c.id===m.id)&&a.findIndex(x=>x.id===m.id)===i).slice(0,need);
     if(!got.length){say(note||(more?'ไม่พบคู่เพิ่มที่ยังไม่เตะในช่วงเวลานี้':'ไม่พบคู่ที่เข้าเงื่อนไขในช่วงเวลานี้ ลองเลือกลีกเพิ่มหรือเปลี่ยนวัน'));return}
+    for(const m of got)m.backup=isBackup(r);
     const list=[...cur,...got].sort((a,b)=>a.kickoff.localeCompare(b.kickoff));
     const before={};for(const m of prev)before[m.id]={m,pick:label(m,calc(m).pick)};
     const odds={};for(const m of list)odds[m.id]=before[m.id]?carry(S.odds[m.id],before[m.id].m,m):S.odds[m.id]&&hasP(m.id)?S.odds[m.id]:fromRef(m);
     const now=new Date().toISOString(),dropped=more?(S.analysis.dropped||[]):prev.filter(x=>!list.some(m=>m.id===x.id)).map(x=>({home:H(x),away:A(x),kickoff:x.kickoff}));
-    S.analysis={date,n:target,at:more?S.analysis.at:now,model:r.modelApplied||`ระดับ ${r.modelTierApplied}`,note,matches:list,dropped};
+    S.analysis={date,n:target,at:more?S.analysis.at:now,model:aiName(r),note,matches:list,dropped};
     S.odds=odds;
     let kept=0,moved=0,added=0;
     if(prev.length)for(const m of got){const b=before[m.id];if(b){kept++;const ap=label(m,calc(m).pick);m.changes=diffs(b.m,m,b.pick,ap);m.updated=now;if(b.pick!==ap)moved++}else{m.isNew=true;added++}}
     S.open=null;persist();drawAll();
     const at=hhmm(now),parts=more?[`เพิ่มอีก ${got.length} คู่`]:[`ได้ ${list.length} คู่`,...(prev.length?[`คู่ใหม่ ${added}`,`ตัดออก ${dropped.length}`,`คงเดิม ${kept}${moved?` (ตัวเลือกแนะนำเปลี่ยน ${moved})`:''}`]:[])];
+    if(isBackup(r))parts.push('ใช้รุ่นสำรอง Haiku เพราะ Sonnet ใช้ไม่ได้');
     if(r.truncated)parts.push(`คำตอบถูกตัดบางส่วน อาจได้ไม่ครบ ${target} คู่`);
     sayDone(`วิเคราะห์เสร็จแล้ว ${at} น.`,parts.join(' · '));toast(`วิเคราะห์เสร็จแล้ว · ${list.length} คู่`);
   }catch(e){
@@ -673,10 +689,10 @@ function mergeUpdate(m,n){
 async function refreshOne(id){
   const m=S.analysis?.matches.find(x=>x.id===id);if(!m)return;say('');
   try{
-    const{j}=await ask(promptOne(m),`กำลังอัปเดต ${H(m)} – ${A(m)}`);
+    const{j,r}=await ask(promptOne(m),`กำลังอัปเดต ${H(m)} – ${A(m)}`);
     const n=norm(Array.isArray(j.matches)?j.matches[0]:j,0);if(!n)throw{code:'invalid_json'};
     if(n.finished){say(`${H(m)} – ${A(m)} จบการแข่งขันแล้ว ไม่ได้อัปเดตผลวิเคราะห์`);return}
-    mergeUpdate(m,n);persist();drawAll();sayDone(`อัปเดต ${H(m)} – ${A(m)} เสร็จแล้ว`,m.changes.length?m.changes.join(' · '):'ไม่มีอะไรเปลี่ยน');
+    mergeUpdate(m,n);m.backup=isBackup(r);persist();drawAll();sayDone(`อัปเดต ${H(m)} – ${A(m)} เสร็จแล้ว`,(m.changes.length?m.changes.join(' · '):'ไม่มีอะไรเปลี่ยน')+(m.backup?' · ใช้รุ่นสำรอง Haiku':''));
   }catch(e){fail(e)}
 }
 async function fetchResults(){
@@ -813,8 +829,9 @@ function drawList(){
   $('#lh').textContent=a?`${a.matches.length} คู่ที่คัดมา`:'คู่ที่คัดมา';
   if(!a){$('#list').innerHTML='<p class="empty">ผลวิเคราะห์จะแสดงที่นี่</p>';syncClr();return}
   const n=a.matches.length,tg=clampN(a.n||5),few=n<tg?`<div class="few"><p><b>ได้ ${n} คู่ จาก ${tg}</b>${a.note?` · ${esc(a.note)}`:''}</p><button class="btn" type="button" data-act="more"${busy?' disabled':''}>หาเพิ่มอีก ${tg-n} คู่</button></div>`:(a.note?`<p class="note">${esc(a.note)}</p>`:'');
+  const bk=a.matches.some(m=>m.backup)?'<p class="bkp"><b>มีผลจากรุ่นสำรอง (Haiku)</b> Sonnet ใช้ไม่ได้ตอนวิเคราะห์ (เช่น โควต้าหมด) ความแม่นยำน้อยกว่า กด “วิเคราะห์” ใหม่เมื่อโควต้ากลับมา</p>':'';
   const dr=a.dropped?.length?`<p class="drop"><b>รอบนี้ตัดออก</b> ${a.dropped.map(d=>`${esc(H(d))} – ${esc(A(d))}${d.kickoff<nowBKK()?' (เตะไปแล้ว)':''}`).join(' · ')}</p>`:'';
-  $('#list').innerHTML=dr+few+ranked().map(({m},i)=>item(m,i+1)).join('');
+  $('#list').innerHTML=bk+dr+few+ranked().map(({m},i)=>item(m,i+1)).join('');
   a.matches.forEach(m=>markSave(m,calc(m)));syncClr();
 }
 function markSave(m,c){const b=document.querySelector(`[data-act="save"][data-id="${CSS.escape(m.id)}"]`);if(!b)return;const off=!db;b.dataset.off=off?'1':'0';b.disabled=busy||off;b.textContent=!db?'บันทึกไม่ได้ในมุมมองนี้':`บันทึก ${label(m,c.pick)} (${pc(c.pick.pe)})`}
@@ -899,9 +916,9 @@ async function readShots(files){
   let p;try{p=await prepImgs(files)}catch(e){fail(e);return}
   ctl=new AbortController();setBusy(true,`กำลังอ่านราคาจากภาพ ${p.shots} ภาพ`);
   try{
-    const r=await sample(promptShot(S.analysis.matches,p),{model:AI.model,modelTier:AI.modelTier,effort:'medium',images:p.imgs,signal:ctl.signal,cache:false,onText:()=>{$('#bmsg').textContent='กำลังอ่านราคาจากภาพ · กำลังเขียนผล'}});
+    const r=await think(promptShot(S.analysis.matches,p),{images:p.imgs,signal:ctl.signal,cache:false,onText:()=>{$('#bmsg').textContent='กำลังอ่านราคาจากภาพ · กำลังเขียนผล'}},()=>{$('#bmsg').textContent='โควต้า Sonnet หมด ใช้รุ่นสำรองอ่านภาพ'});
     const j=parseJ(r.text||'');if(!j)throw{code:'invalid_json'};
-    const at=new Date().toISOString(),x=applyShot(j,at);persist();drawAll();drawShotRes(x,at);
+    const at=new Date().toISOString(),x=applyShot(j,at);if(isBackup(r))x.warn.push('อ่านด้วยรุ่นสำรอง (Haiku) ตรวจตัวเลขทุกคู่ก่อนใช้');persist();drawAll();drawShotRes(x,at);
     if(x.done.length){sayDone(`อ่านราคาจากภาพเสร็จแล้ว ใส่ให้ ${x.done.length} คู่`,x.warn.length?'มีคำเตือน ดูในส่วนวิเคราะห์':'');toast(`อ่านราคาแล้ว ${x.done.length} คู่`)}
     else say(x.miss.length?'ไม่พบคู่ที่วิเคราะห์ไว้ในภาพ ลองแคปหน้าราคาเต็มเวลาให้เห็นชื่อทีมชัดๆ':'อ่านราคาจากภาพไม่ได้');
     $('#shotres').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
