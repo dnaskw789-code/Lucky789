@@ -223,6 +223,7 @@ td input{width:54px;min-height:44px;border-radius:8px;border:1px solid var(--lin
 .sbtn:disabled{opacity:.45;cursor:not-allowed}
 .sbtn{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:15px}
 footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.ver{display:block;margin-top:8px;font-weight:600}
 @media(max-width:560px){.mh{grid-template-columns:54px minmax(0,1fr) 18px}.mh .pk{grid-column:2;grid-row:2;align-items:flex-start;flex-direction:row;flex-wrap:wrap;text-align:left}.mh .chev{grid-column:3;grid-row:1}}
 @media(max-width:600px){table{font-size:14px}th,td{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.chev,.cty summary::after{transition:none}.sum.fl{animation:none}.spin,body.busy :is(.z-sum,.z-ana) .zlab::after{animation-duration:2.4s}.toast{animation:none}}
@@ -294,7 +295,7 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 
 <div class="fbusy" id="fbusy" hidden><span class="spin" aria-hidden="true"></span><span id="fbmsg">กำลังวิเคราะห์</span><span id="fbt" class="small"></span></div>
 <div class="toast" id="toast" role="status" hidden><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="tmsg">วิเคราะห์เสร็จแล้ว</span><button class="btn" id="tgo" type="button">ดูผล</button></div>
-<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง</div></footer>
+<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.0</span></div></footer>
 
 <script>
 {
