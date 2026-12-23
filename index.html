@@ -14,18 +14,29 @@
   .setup{padding:64px 24px}
   .setup img{border-radius:22px}
   .setup p{line-height:1.8;color:#b9b4cf}
+  .setup a{display:block;padding:14px;border-radius:12px;background:#b3a4ee;color:#1b1830;font-weight:700;text-decoration:none;font-size:18px}
 </style>
 <script>
   // Go straight to the app. Only "?setup" stays here, to add the home-screen icon.
+  var APP = 'https://claude.ai/artifact/S4KyP3bdKrYkAa7mZwep3T';
   var setup = location.search === '?setup';
+  // An icon added as a web app has its own browser and sign-in, so hand over to the real Safari.
+  var webApp = navigator.standalone === true;
+  function openSafari() { location.href = 'x-safari-' + APP; }
   if (setup) history.replaceState(null, '', './');
-  else location.replace('https://claude.ai/artifact/S4KyP3bdKrYkAa7mZwep3T');
+  else if (!webApp) location.replace(APP);
 </script>
 </head>
 <body>
 <script>
   if (setup) document.body.innerHTML = '<div class="setup"><img src="icon-192.png" width="96" height="96" alt=""><h1>Lucky</h1>' +
     '<p>กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม<br>ปิด “เปิดเป็นเว็บแอพ” แล้วกด “เพิ่ม”</p></div>';
+  else if (webApp) {
+    // the button is only seen if Safari did not open by itself
+    document.body.innerHTML = '<div class="setup"><a href="x-safari-' + APP + '">เปิด Lucky ใน Safari</a></div>';
+    openSafari();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') openSafari(); });
+  }
 </script>
 </body>
 </html>
