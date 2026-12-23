@@ -12,8 +12,8 @@ https://claude.ai/artifact/S4KyP3bdKrYkAa7mZwep3T
 
 ## โครงสร้าง
 - `app/index.html` โค้ดแอพ (สำเนา) ใช้งานได้จริงเมื่อเปิดผ่าน claude.ai เท่านั้น
-- `index.html`, `manifest.webmanifest`, ไฟล์ไอคอน `.png` คือหน้าทางเข้าและไอคอนหน้าจอโฮม (GitHub Pages)
-  อย่าเอาโค้ดแอพมาทับ `index.html`
+- `index.html` พาเข้าแอพบน claude.ai ทันที ไม่มีหน้าคั่น (เจ้าของแอพสั่งไว้) ยกเว้น `?setup` ที่ใช้ตอนเพิ่มไอคอน อย่าเอาโค้ดแอพมาทับไฟล์นี้
+- `manifest.webmanifest`, ไฟล์ไอคอน `.png` คือไอคอนหน้าจอโฮม (GitHub Pages)
 
 ## ความสามารถที่แอพประกาศไว้
 `{"db":{},"sample":{"webSearch":true,"images":true},"ui":{"claims":"all"},"user":{}}`

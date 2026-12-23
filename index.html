@@ -5,36 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lucky</title>
 <meta name="apple-mobile-web-app-title" content="Lucky">
-<meta name="theme-color" content="#1b1830">
+<meta name="theme-color" content="#0d0c14">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0d0c14;color:#ece9f7;font-family:system-ui,sans-serif;text-align:center}
-  main{padding:24px;max-width:340px}
-  img{border-radius:22px}
-  h1{margin:14px 0 18px;font-size:28px}
-  a{display:block;padding:14px;border-radius:12px;background:#b3a4ee;color:#1b1830;font-weight:700;text-decoration:none;font-size:18px}
-  ol{margin:22px 0 0;padding-left:20px;text-align:left;color:#b9b4cf;font-size:14px;line-height:1.8}
+  body{margin:0;min-height:100vh;background:#0d0c14;color:#ece9f7;font-family:system-ui,sans-serif;text-align:center}
+  .setup{padding:64px 24px}
+  .setup img{border-radius:22px}
+  .setup p{line-height:1.8;color:#b9b4cf}
 </style>
+<script>
+  // Go straight to the app. Only "?setup" stays here, to add the home-screen icon.
+  var setup = location.search === '?setup';
+  if (setup) history.replaceState(null, '', './');
+  else location.replace('https://claude.ai/artifact/S4KyP3bdKrYkAa7mZwep3T');
+</script>
 </head>
 <body>
-<main>
-  <img src="icon-192.png" width="96" height="96" alt="ใบโคลเวอร์ 4 แฉก">
-  <h1>Lucky</h1>
-  <a id="open" href="https://claude.ai/artifact/S4KyP3bdKrYkAa7mZwep3T">เปิดแอพ Lucky</a>
-  <ol>
-    <li>เปิดหน้านี้ใน Safari</li>
-    <li>กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม”</li>
-    <li>ถ้ามีสวิตช์ “เปิดเป็นเว็บแอพ” ให้ปิด</li>
-    <li>กด “เพิ่ม”</li>
-  </ol>
-</main>
 <script>
-  // Opened from the home-screen icon (address ends in #go): go straight to the app.
-  // First visit: stay here, and mark the address so the saved icon carries #go.
-  if (location.hash === '#go' && !navigator.standalone) location.replace(document.getElementById('open').href);
-  else history.replaceState(null, '', '#go');
+  if (setup) document.body.innerHTML = '<div class="setup"><img src="icon-192.png" width="96" height="96" alt=""><h1>Lucky</h1>' +
+    '<p>กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม<br>ปิด “เปิดเป็นเว็บแอพ” แล้วกด “เพิ่ม”</p></div>';
 </script>
 </body>
 </html>

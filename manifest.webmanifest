@@ -2,7 +2,7 @@
  "name": "Lucky",
  "short_name": "Lucky",
  "lang": "th",
- "start_url": "./#go",
+ "start_url": "./",
  "scope": "./",
  "display": "browser",
  "background_color": "#1b1830",
