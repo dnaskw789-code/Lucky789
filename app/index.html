@@ -295,7 +295,7 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 
 <div class="fbusy" id="fbusy" hidden><span class="spin" aria-hidden="true"></span><span id="fbmsg">กำลังวิเคราะห์</span><span id="fbt" class="small"></span></div>
 <div class="toast" id="toast" role="status" hidden><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="tmsg">วิเคราะห์เสร็จแล้ว</span><button class="btn" id="tgo" type="button">ดูผล</button></div>
-<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.1</span></div></footer>
+<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.2</span></div></footer>
 
 <script>
 {
@@ -335,6 +335,7 @@ const REGIONS=[
   {k:'jpn',n:'ญี่ปุ่น',items:[['jpn','เจลีก 1','Japan J1 League'],['jpn2','เจลีก 2','Japan J2 League'],['jpn3','เจลีก 3','Japan J3 League'],['jpnc','ถ้วยพระจักรพรรดิ','Emperors Cup (Japan, Tennohai)',0,'c'],['jpnlc','เจลีก คัพ','J.League YBC Levain Cup (Japan League Cup)',0,'c']]},
   {k:'kor',n:'เกาหลีใต้',items:[['kor','เคลีก 1','Korea K League 1'],['kor2','เคลีก 2','Korea K League 2'],['kor3','เค 3 ลีก','Korea K3 League'],['korc','โคเรีย คัพ','Korea Cup (Korean FA Cup)',0,'c']]},
   {k:'tha',n:'ไทย',items:[['tha','ไทยลีก 1','Thai League 1'],['tha2','ไทยลีก 2','Thai League 2'],['tha3','ไทยลีก 3','Thai League 3'],['thac','ไทย เอฟเอ คัพ','Thai FA Cup',0,'c'],['thalc','ไทยลีก คัพ','Thai League Cup',0,'c']]},
+  {k:'vnm',n:'เวียดนาม',items:[['vnm','วีลีก 1','Vietnam V.League 1'],['vnm2','วีลีก 2','Vietnam V.League 2 (First Division, second tier)'],['vnm3','ดิวิชั่น 2','Vietnam Second Division (third tier)'],['vnmc','เวียดนาม คัพ','Vietnamese National Cup',0,'c']]},
   {k:'idn',n:'อินโดนีเซีย',items:[['idn','ซูเปอร์ลีก','Indonesian Super League (BRI Super League, formerly Liga 1)'],['idn2','แชมเปียนชิพ','Indonesian Championship (formerly Liga 2)'],['idn3','ลีกา นูซันตารา','Indonesian Liga Nusantara (formerly Liga 3)']]},
   {k:'mys',n:'มาเลเซีย',items:[['mys','ซูเปอร์ลีก','Malaysia Super League'],['mys2','เอวัน เซมิโปรลีก','Malaysia A1 Semi-Pro League'],['mys3','เอทู อเมเจอร์ลีก','Malaysia A2 Amateur League'],['mysc','มาเลเซีย เอฟเอ คัพ','Malaysia FA Cup',0,'c'],['myslc','มาเลเซีย คัพ','Malaysia Cup',0,'c']]},
   {k:'chn',n:'จีน',items:[['chn','ซูเปอร์ลีก','Chinese Super League'],['chn2','ไชน่า ลีกวัน','China League One'],['chn3','ไชน่า ลีกทู','China League Two'],['chnc','ไชนีส เอฟเอ คัพ','Chinese FA Cup',0,'c']]},
@@ -351,7 +352,7 @@ const COUNTRIES=REGIONS.flatMap(r=>r.c);
 const ALL=COUNTRIES.flatMap(c=>c.items);
 const CAT=Object.fromEntries(ALL.map(x=>[x[0],x])),CTY_OF={},TIER={};
 for(const c of COUNTRIES){let t=0;for(const x of c.items){CTY_OF[x[0]]=c.k;if(!x[4])TIER[x[0]]=++t}}
-const CE={eng:'england',esp:'spain',ita:'italy',ger:'germany',fra:'france',ned:'netherlands holland',por:'portugal',bel:'belgium',tur:'turkey turkiye türkiye',sco:'scotland',gre:'greece',aut:'austria',sui:'switzerland',den:'denmark',nor:'norway',swe:'sweden',sau:'saudi arabia saudi',jpn:'japan',kor:'south korea korea republic korea',tha:'thailand',idn:'indonesia',mys:'malaysia',chn:'china china pr',aus:'australia',usa:'united states usa',bra:'brazil',arg:'argentina',mex:'mexico',egy:'egypt'};
+const CE={eng:'england',esp:'spain',ita:'italy',ger:'germany',fra:'france',ned:'netherlands holland',por:'portugal',bel:'belgium',tur:'turkey turkiye türkiye',sco:'scotland',gre:'greece',aut:'austria',sui:'switzerland',den:'denmark',nor:'norway',swe:'sweden',sau:'saudi arabia saudi',jpn:'japan',kor:'south korea korea republic korea',tha:'thailand',idn:'indonesia',mys:'malaysia',chn:'china china pr',aus:'australia',usa:'united states usa',bra:'brazil',arg:'argentina',mex:'mexico',egy:'egypt',vnm:'vietnam viet nam'};
 const ctyKey=c=>{const v=String(c||'').toLowerCase().trim();if(!v)return'x-other';for(const[k,n]of Object.entries(CE))if((' '+n+' ').includes(' '+v+' '))return k;return'x-'+slug(v)};
 const MAIN=ALL.filter(x=>x[3]).map(x=>x[0]);
 const MON=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -410,15 +411,15 @@ const pctChip=s=>`<span class="v pp">${pc(s.pe)}</span>`;
 
 /* ---------- leagues ---------- */
 function loadLeagues(){if(Array.isArray(S.leagues))return;try{const v=JSON.parse(localStorage.getItem('ball.leagues')||'null');if(Array.isArray(v)){S.leagues=v;return}}catch(e){}S.leagues=[...MAIN]}
-function addNewLeagues(){for(const[flag,ids]of[['ball.lg.sea',['idn','mys']],['ball.lg.egy',['egy']]]){try{if(localStorage.getItem(flag))continue;localStorage.setItem(flag,'1')}catch(e){return}S.leagues=[...new Set([...S.leagues,...ids])];keepLeagues()}}
+function addNewLeagues(){for(const[flag,ids]of[['ball.lg.sea',['idn','mys']],['ball.lg.egy',['egy']],['ball.lg.vnm',['vnm']]]){try{if(localStorage.getItem(flag))continue;localStorage.setItem(flag,'1')}catch(e){return}S.leagues=[...new Set([...S.leagues,...ids])];keepLeagues()}}
 function keepLeagues(){try{localStorage.setItem('ball.leagues',JSON.stringify(S.leagues))}catch(e){}}
 /* leagues playing on the chosen day: one web-search call per date, cached on this device */
-const SCAN_V=2;
+const SCAN_V=3;
 let DAY=null,scanCtl=null,scanErr='',dayOnly=true,scanT=null,scanProg=null;
 const REG_OF=r=>REGIONS.find(x=>x.r===r).c.map(c=>c.k);
 const SCANS=[
  {k:'eu',th:'ยุโรป',en:'Europe',cards:['uefa',...REG_OF('ยุโรป')],other:'other European countries'},
- {k:'as',th:'เอเชียและโอเชียเนีย',en:'Asia and Oceania',cards:['afcc',...REG_OF('เอเชียและโอเชียเนีย').filter(k=>k!=='sau')],other:'other countries of East, South, Southeast and Central Asia and Oceania (for example India, Vietnam, Uzbekistan)'},
+ {k:'as',th:'เอเชียและโอเชียเนีย',en:'Asia and Oceania',cards:['afcc',...REG_OF('เอเชียและโอเชียเนีย').filter(k=>k!=='sau')],other:'other countries of East, South, Southeast and Central Asia and Oceania (for example India, Singapore, Uzbekistan)'},
  {k:'me',th:'ตะวันออกกลางและแอฟริกา',en:'the Middle East and Africa',cards:['cafc','sau',...REG_OF('แอฟริกา')],other:'other countries of the Middle East and Africa (for example Qatar, UAE, Iran, Iraq, Morocco, Algeria, Tunisia, South Africa)'},
  {k:'am',th:'อเมริกาและทีมชาติ',en:'the Americas, plus official national-team matches anywhere',cards:['sam','cnc','nat',...REG_OF('อเมริกา')],other:'other countries of the Americas'}
 ];
@@ -507,8 +508,8 @@ function drawLeagues(){
   if(!lgOpen)lgOpen=new Set(COUNTRIES.filter(c=>c.items.some(x=>S.leagues.includes(x[0]))).map(c=>c.k));
   const dm=dayMode();drawDaySt();
   const vr=viewRegions(),fc=forceIds();
-  const card=(r,c,op)=>`<details class="cty" data-k="${esc(c.k)}" data-w="${c.items.every(x=>x.cup)||r.r.startsWith('ถ้วย')?'ทั้งกลุ่ม':'ทั้งประเทศ'}"${op?' open':''}><summary><b>${esc(c.n)}</b><span class="cn"></span></summary><div class="chips">${c.items.map(x=>`<label class="chip" title="${esc(x.en)}"><input type="checkbox" id="lg-${esc(x.id)}" value="${esc(x.id)}"${S.leagues.includes(x.id)?' checked':''}>${x.t?`<i class="tn" aria-label="ระดับ ${x.t}">${x.t}</i>`:''}${esc(x.th)}${x.n?`<span class="nm">${x.n} คู่</span>`:''}</label>`).join('')}${c.items.length>1?`<button class="ctog" type="button" data-cty="${esc(c.k)}"></button>`:''}</div></details>`;
-  const regHTML=(rs,rest)=>rs.map(r=>`<div class="reg"><h3>${esc(r.r)}</h3><div class="cts">${r.c.map(c=>card(r,c,rest?c.items.some(x=>fc.has(x.id)):dm||lgOpen.has(c.k))).join('')}</div></div>`).join('');
+  const card=(r,c,op,rest)=>`<details class="cty" data-k="${esc(c.k)}" data-w="${c.items.every(x=>x.cup)||r.r.startsWith('ถ้วย')?'ทั้งกลุ่ม':'ทั้งประเทศ'}"${op?' open':''}><summary><b>${esc(c.n)}</b><span class="cn"></span></summary><div class="chips">${c.items.map(x=>`<label class="chip" title="${esc(x.en)}"><input type="checkbox" id="lg-${esc(x.id)}" value="${esc(x.id)}"${S.leagues.includes(x.id)&&(!rest||fc.has(x.id))?' checked':''}>${x.t?`<i class="tn" aria-label="ระดับ ${x.t}">${x.t}</i>`:''}${esc(x.th)}${x.n?`<span class="nm">${x.n} คู่</span>`:''}</label>`).join('')}${c.items.length>1?`<button class="ctog" type="button" data-cty="${esc(c.k)}"></button>`:''}</div></details>`;
+  const regHTML=(rs,rest)=>rs.map(r=>`<div class="reg"><h3>${esc(r.r)}</h3><div class="cts">${r.c.map(c=>card(r,c,rest?c.items.some(x=>fc.has(x.id)):dm||lgOpen.has(c.k),rest)).join('')}</div></div>`).join('');
   $('#lgs').innerHTML=regHTML(vr,false)+(dm&&vr.rest&&vr.rest.length?`<details class="rest" id="rest"${restOpen?' open':''}><summary>ลีกอื่นที่ไม่พบว่ามีแข่ง ${esc(dTh(S.date))} <span class="mut small">· ถ้ารู้ว่ามีแข่ง เลือกเองได้</span></summary>${regHTML(vr.rest,true)}</details>`:'');
   sumLeagues();
 }
@@ -994,7 +995,7 @@ $('#date').addEventListener('change',e=>{if(!e.target.value)return;S.date=e.targ
 $('#lgbtn').onclick=()=>{const p=$('#lgpanel');p.hidden=!p.hidden;$('#lgbtn').setAttribute('aria-expanded',String(!p.hidden))};
 $('#lgclose').onclick=()=>{$('#lgpanel').hidden=true;$('#lgbtn').setAttribute('aria-expanded','false');$('#lgbtn').focus()};
 $('#lgs').addEventListener('toggle',e=>{const d=e.target;if(!d.classList?.contains('cty')||!lgOpen)return;d.open?lgOpen.add(d.dataset.k):lgOpen.delete(d.dataset.k)},true);
-$('#lgs').addEventListener('click',e=>{const b=e.target.closest('[data-cty]');if(!b)return;const ins=[...b.closest('.cty').querySelectorAll('input')],ids=ins.map(x=>x.value),all=ids.every(i=>S.leagues.includes(i));if(b.closest('.rest'))forceSet(ids,!all);S.leagues=all?S.leagues.filter(v=>!ids.includes(v)):[...new Set([...S.leagues,...ids])];keepLeagues();for(const x of ins)x.checked=!all;sumLeagues()});
+$('#lgs').addEventListener('click',e=>{const b=e.target.closest('[data-cty]');if(!b)return;const ins=[...b.closest('.cty').querySelectorAll('input')],ids=ins.map(x=>x.value),all=ins.every(x=>x.checked);if(b.closest('.rest'))forceSet(ids,!all);S.leagues=all?S.leagues.filter(v=>!ids.includes(v)):[...new Set([...S.leagues,...ids])];keepLeagues();for(const x of ins)x.checked=!all;sumLeagues()});
 function forceSet(ids,on){const d=dayHere();if(!d)return;const f=new Set(d.force||[]);for(const i of ids)on?f.add(i):f.delete(i);d.force=[...f];keepDay(d)}
 $('#lgs').addEventListener('toggle',e=>{if(e.target.id==='rest')restOpen=e.target.open},true);
 $('#lgs').addEventListener('change',e=>{const x=e.target;if(x.type!=='checkbox')return;if(x.closest('.rest'))forceSet([x.value],x.checked);S.leagues=x.checked?[...new Set([...S.leagues,x.value])]:S.leagues.filter(v=>v!==x.value);keepLeagues();sumLeagues()});
