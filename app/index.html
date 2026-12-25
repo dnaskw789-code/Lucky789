@@ -197,6 +197,12 @@ details.why summary{cursor:pointer;min-height:44px;display:flex;align-items:cent
 .lv{color:#ffa3b5;font-weight:700;white-space:nowrap}
 .dot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:#ff7b93;vertical-align:middle;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
+.lvform{margin-top:14px;padding:12px;border-radius:12px;border:1px solid #6b3747;background:#2a1820;display:grid;gap:8px}
+.lvform>b{color:#ffa3b5;font-size:17px}
+.lvin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lvin label{display:grid;gap:4px;align-content:end;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.lvin input{min-height:46px;width:100%;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:18px;text-align:center}
+.wait{display:block;width:100%;margin-top:8px}
 .lvbox{margin-top:14px;padding:10px 12px;border-radius:12px;border:1px solid #6b3747;background:#2a1820;display:grid;gap:2px}
 .lvbox b{color:#ffa3b5;font-size:17px}
 .lvbox span{font-size:15px;color:var(--mut)}
@@ -298,7 +304,7 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 
 <div class="fbusy" id="fbusy" hidden><span class="spin" aria-hidden="true"></span><span id="fbmsg">กำลังวิเคราะห์</span><span id="fbt" class="small"></span></div>
 <div class="toast" id="toast" role="status" hidden><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="tmsg">วิเคราะห์เสร็จแล้ว</span><button class="btn" id="tgo" type="button">ดูผล</button></div>
-<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.3</span></div></footer>
+<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.4</span></div></footer>
 
 <script>
 {
@@ -407,9 +413,31 @@ function label(m,s){
   const h=s.side==='home'?s.line:-s.line,t=s.side==='home'?H(m):A(m);
   return h===0?`${t} (ราคาเสมอ)`:`${t} ${h<0?'ต่อ':'รอง'} ${fq(h)}`;
 }
+/* in play: the score is typed in and the chances are worked out here for the time left */
+const sinceKo=m=>(Date.now()-Date.parse(String(m.kickoff).replace(' ','T')+':00+07:00'))/60000;
+const canLive=m=>!m.finished&&(!!m.live||sinceKo(m)>=0&&sinceKo(m)<150);
+const needScore=m=>!!m.playing&&!m.live&&canLive(m);
+const guessMin=m=>{const t=Math.round(sinceKo(m));return !(t>0)?1:t<=45?t:t<=62?45:Math.min(90,t-17)};
+/* share of a match's goals still to come at a given minute (the second half has a little more) */
+const leftShare=t=>t<=45?.55+.45*(45-t)/45:.55*Math.max(4,95-t)/50;
+const redAdj=(own,opp)=>Math.pow(.67,own)*Math.pow(1.25,opp);
+function setLiveScore(m,v){
+  const w=m.live,b=m.base||(m.base=w?{xh:m.xh/leftShare(w.min)/redAdj(w.rh,w.ra),xa:m.xa/leftShare(w.min)/redAdj(w.ra,w.rh)}:{xh:m.xh,xa:m.xa});
+  const cl=x=>Math.min(5,Math.max(.01,x)),xh=cl(b.xh*leftShare(v.min)*redAdj(v.rh,v.ra)),xa=cl(b.xa*leftShare(v.min)*redAdj(v.ra,v.rh)),now=new Date().toISOString();
+  m.xh=+xh.toFixed(2);m.xa=+xa.toFixed(2);m.ah=q4(Math.max(-3.5,Math.min(3.5,xa-xh)));m.ou=v.h+v.a+Math.max(.5,q4(xh+xa));
+  m.live={min:v.min,h:v.h,a:v.a,rh:v.rh,ra:v.ra,asOf:hhmm(now),at:now,manual:true};
+  m.ref=null;S.odds[m.id]={ah:m.ah,ahH:'',ahA:'',ou:m.ou,ouO:'',ouU:''};m.changes=[];delete m.updated;m.isNew=false;
+}
+function liveForm(m){
+  if(!canLive(m))return'';const id=esc(m.id),w=m.live;
+  const box=(k,lab,val)=>`<label for="sc-${k}-${id}">${lab}<input id="sc-${k}-${id}" inputmode="numeric" maxlength="3" value="${val}"></label>`;
+  return`<div class="lvform"><b>${needScore(m)?'กำลังเตะ · กรอกสกอร์ก่อนจึงจะมีโอกาสชนะ':'สกอร์สด'}</b><span class="small mut">ดูจาก SBOBET แล้วกรอก แอพคำนวณใหม่ทันที ไม่ใช้โควต้า แล้วเลือกเส้นให้ตรงกับ SBOBET</span>
+    <div class="lvin">${box('min','นาที',w?Math.min(90,w.min+liveAge(m)):guessMin(m))}${box('h',esc(H(m)),w?w.h:'')}${box('a',esc(A(m)),w?w.a:'')}${box('rh','ใบแดง เหย้า',w?w.rh:0)}${box('ra','ใบแดง เยือน',w?w.ra:0)}</div>
+    <button class="btn acc" type="button" data-act="live" data-id="${id}">คำนวณจากสกอร์นี้</button></div>`;
+}
 const liveTxt=m=>m.live?`สด ${m.live.min}' · ${m.live.h}-${m.live.a}${m.live.rh||m.live.ra?` · ใบแดง ${m.live.rh}-${m.live.ra}`:''}`:'';
 const liveAge=m=>m.live?Math.max(0,Math.round((Date.now()-new Date(m.live.at))/60000)):0;
-function liveBox(m){if(!m.live)return'';const ag=liveAge(m);return`<div class="lvbox"><b><span class="dot" aria-hidden="true"></span>กำลังเตะ นาทีที่ ${m.live.min} · สกอร์ ${m.live.h}-${m.live.a}${m.live.rh||m.live.ra?` · ใบแดง ${m.live.rh}-${m.live.ra}`:''}</b><span>ข้อมูลสดเมื่อ ${esc(m.live.asOf||hhmm(m.live.at))} น.${ag>=10?` · ผ่านมาแล้ว ${ag} นาที`:''} · วิเคราะห์จากเวลาที่เหลือ ถ้าสกอร์หรือเวลาเปลี่ยน ผลจะเปลี่ยน กด “อัปเดตสด” ก่อนตัดสินใจ</span></div>`}
+function liveBox(m){if(!m.live)return'';const ag=liveAge(m);return`<div class="lvbox"><b><span class="dot" aria-hidden="true"></span>กำลังเตะ นาทีที่ ${m.live.min} · สกอร์ ${m.live.h}-${m.live.a}${m.live.rh||m.live.ra?` · ใบแดง ${m.live.rh}-${m.live.ra}`:''}</b><span>${m.live.manual?'สกอร์ที่คุณกรอกเมื่อ':'ข้อมูลสดเมื่อ'} ${esc(m.live.asOf||hhmm(m.live.at))} น.${ag>=10?` · ผ่านมาแล้ว ${ag} นาที`:''} · ${m.live.manual?'คำนวณจากเวลาที่เหลือแบบประมาณ ไม่ได้ดูรูปเกม ถ้าสกอร์หรือเวลาเปลี่ยนให้กรอกใหม่':'วิเคราะห์จากเวลาที่เหลือ ถ้าสกอร์หรือเวลาเปลี่ยน ให้กรอกสกอร์สดด้านล่าง'}</span></div>`}
 const pctChip=s=>`<span class="v pp">${pc(s.pe)}</span>`;
 
 /* ---------- leagues ---------- */
@@ -583,13 +611,13 @@ async function ask(prompt,txt){
 }
 const FIELDS=`{"league":"ชื่อรายการภาษาไทย","kickoff":"YYYY-MM-DD HH:mm (Thailand time)","homeEn":"home team English name","awayEn":"away team English name","live":null,"xgHome":1.6,"xgAway":1.1,"ahLine":-0.5,"ouLine":2.75,"confidence":4,"summary":"สรุป 2 ประโยค","keys":["เหตุผลสนับสนุน ไม่เกิน 4 ข้อ"],"risks":["ความเสี่ยง ไม่เกิน 2 ข้อ"],"market":"ราคาตลาดที่พบ เช่น 1X2 1.48/5.0/6.0, สูง 2.5 @1.22","refOdds":{"source":"site name, and bookmaker if shown","ahLine":-0.5,"ahHome":1.95,"ahAway":1.93,"ouLine":2.75,"over":1.9,"under":1.98},"sources":["ชื่อเว็บไซต์ที่ใช้ ไม่ต้องใส่ลิงก์"]}`;
 const REFTXT=`Reference odds (refOdds): search public odds pages and odds-comparison sites for this match's Asian handicap and over/under (totals) prices. Prefer SBOBET's prices if a public page shows them, otherwise another Asian bookmaker, otherwise any bookmaker. Report decimal (European) odds: convert Hong Kong odds by adding 1 (0.95 -> 1.95) and Malay negative odds as 1 + 1/|x| (-0.90 -> 2.11). refOdds.ahLine and refOdds.ouLine are the exact lines those prices are for (ahLine applies to the HOME team, steps of 0.25). Only report prices you actually saw for exactly that line; never estimate, average or invent them. Use null for any price you did not find. source names the site (and the bookmaker if shown).`;
-const LIVE=`For a match in play (live, half-time included): search a live-score source updated within the last few minutes for the current minute, score and red cards; if you cannot confirm them, do not choose that match. Fill live as {"minute":55,"homeGoals":1,"awayGoals":0,"redHome":0,"redAway":0,"asOf":"HH:mm Thailand time of that live data"}. Then xgHome/xgAway are the expected goals for the REST of the match only (stoppage time included), from pre-match strength adjusted for score state, red cards, in-game stats (shots, xG, possession) and substitutions. ahLine is the in-running Asian handicap for the rest of the match: it counts only goals scored from now on (the current score is ignored). ouLine is the in-running total line for the whole match, including goals already scored (above the current total). For a match that has not started, live is null.`;
+const LIVE=`For a match in play (live, half-time included): search a live-score source updated within the last few minutes for the current minute, score and red cards. If you confirm them, fill live as {"minute":55,"homeGoals":1,"awayGoals":0,"redHome":0,"redAway":0,"asOf":"HH:mm Thailand time of that live data"}. Then xgHome/xgAway are the expected goals for the REST of the match only (stoppage time included), from pre-match strength adjusted for score state, red cards, in-game stats (shots, xG, possession) and substitutions. ahLine is the in-running Asian handicap for the rest of the match: it counts only goals scored from now on (the current score is ignored). ouLine is the in-running total line for the whole match, including goals already scored (above the current total). If you cannot confirm the current score, never guess it and do not leave the match out: set live to {"unknown":true} and give xgHome, xgAway, ahLine and ouLine as the pre-match estimates for the full 90 minutes (the reader types the score into the app, which then recalculates). For a match that has not started, live is null.`;
 function promptMain(n=5,skip=[],date=S.date,prev=[],sel=selIds()){
   const names=sel.map((id,i)=>`[${i+1}] ${lgEn(id)}`).join('; ');
   return`You are a professional football analyst for Asian handicap (AH) and over/under (O/U) markets. The reader is a Thai bettor who uses SBOBET with European (decimal) odds.
 
 Current time: ${nowBKK()} Thailand time (UTC+7).
-Kick-off window (Thailand time): from ${date} 10:00 to ${nextDay(date)} 09:59. Eligible: matches in this window that have not kicked off yet, AND matches in this window that are being played right now (live). Live matches compete equally with pre-match ones.
+Kick-off window (Thailand time): from ${date} 10:00 to ${nextDay(date)} 09:59. Eligible: matches in this window that have not kicked off yet, AND matches in this window that are being played right now (live). Live matches compete equally with pre-match ones, and a match in play stays a candidate even when no live score, team news or odds can be found.${date===todayBKK()?' A match of these competitions that kicked off before the window and is still being played is eligible too.':''}
 Competitions: ${names}.
 Only matches of these competitions are eligible. Never add a match of any other competition, not even to reach ${n} matches or because it was chosen earlier. If none is eligible, return an empty matches list and say in note, in Thai, which of their matches you saw and why you could not use them.${skip.length?`
 Already chosen, do not return these again: ${skip.join('; ')}.`:''}${prev.length?`
@@ -597,7 +625,7 @@ Earlier selection for this window, for comparison only: ${prev.map(m=>`${m.homeE
 
 Steps:
 1. First search for the full fixture list of these competitions inside the window, and the live scores of matches being played now. Skip matches that have finished, been postponed or cancelled.
-2. Do NOT analyse every match. Return exactly ${n} matches, the ones where you are most confident an AH or O/U bet can beat the bookmaker's main line, best first. Missing team news or odds is NOT a reason to leave a match out: lower its confidence and say what is missing in risks. Return fewer than ${n} only when fewer than ${n} eligible matches exist, and then say so in note.
+2. Do NOT analyse every match. Return exactly ${n} matches, the ones where you are most confident an AH or O/U bet can beat the bookmaker's main line, best first. Missing team news, odds or a live score is NOT a reason to leave a match out: lower its confidence and say what is missing in risks. Return fewer than ${n} only when fewer than ${n} eligible matches exist, and then say so in note.
 3. For each chosen match, search the latest market odds (1X2, totals, AH if available), injuries and suspensions, confirmed or predicted line-ups, recent form and head-to-head. Ignore pages about a different season or fixture.
 4. For a match not started yet, estimate expected goals over 90 minutes for each side (xgHome, xgAway) from the evidence: season and recent goals and xG for and against with home/away splits, team news and likely line-ups, head-to-head, motivation and fixture congestion. Use de-vigged market odds as a cross-check; if your estimate differs clearly from the market, give the reason in keys. Be realistic, do not inflate. Put the most telling statistics in keys.
 5. Estimate SBOBET's main Asian lines in steps of 0.25: ahLine is the handicap applied to the HOME team (negative = home gives goals, e.g. -0.75; positive = home receives), ouLine is the main total line.
@@ -615,7 +643,7 @@ Update this match with the latest information: confirmed line-ups if announced, 
 Current time: ${nowBKK()} Thailand time (UTC+7).
 ${LIVE} If the match has already finished, set live to {"finished":true}.
 Match: ${m.homeEn} vs ${m.awayEn}, ${m.league}, kick-off ${m.kickoff} Thailand time (UTC+7).
-Previous estimate${m.live?` (live at minute ${m.live.min}, score ${m.live.h}-${m.live.a}; xG are for the rest of the match)`:''}: xgHome ${m.xh}, xgAway ${m.xa}, ahLine ${m.ah}, ouLine ${m.ou}.
+Previous estimate${m.live?` (live at minute ${m.live.min}, score ${m.live.h}-${m.live.a}; xG are for the rest of the match)`:''}: xgHome ${m.xh}, xgAway ${m.xa}, ahLine ${m.ah}, ouLine ${m.ou}.${m.live?.manual?`\nThe reader is watching this match: at ${m.live.asOf} Thailand time it was minute ${m.live.min}, score ${m.live.h}-${m.live.a}, red cards ${m.live.rh}-${m.live.ra}. Use this unless you find a newer confirmed score.`:''}
 Re-estimate xgHome/xgAway from the latest team news, line-ups and team statistics, using current de-vigged market odds as a cross-check. ahLine applies to the HOME team (negative = home gives). Steps of 0.25.
 ${REFTXT}
 Reply with ONLY one JSON object with these fields, prose in Thai and short (team names in English, exactly as in homeEn/awayEn), confidence 1-5:
@@ -641,7 +669,7 @@ function norm(m,i){
   const homeEn=s(m.homeEn,80)||s(m['home'],80),awayEn=s(m.awayEn,80)||s(m['away'],80),kickoff=s(m.kickoff,16);
   if(!homeEn||!awayEn)return null;
   const id=[slug(homeEn),slug(awayEn),kickoff.slice(0,10).replace(/-/g,'')].filter(Boolean).join('_')||`m${Date.now()}${i}`;
-  return{comp:Number.isInteger(n(m.competition))?n(m.competition):null,id,league:s(m.league,60),kickoff,home:homeEn,away:awayEn,homeEn,awayEn,
+  return{playing:!!(L0&&L0.unknown&&!live),comp:Number.isInteger(n(m.competition))?n(m.competition):null,id,league:s(m.league,60),kickoff,home:homeEn,away:awayEn,homeEn,awayEn,
     xh:+cl(n(m.xgHome),live?.01:.1,5,live?.5:1.3).toFixed(2),xa:+cl(n(m.xgAway),live?.01:.1,5,live?.4:1.1).toFixed(2),
     ah:q4(cl(n(m.ahLine),-3.5,3.5,0)),ou:q4(Math.max(live?live.h+live.a+.5:.5,cl(n(m.ouLine),.5,9,2.5))),ref:refOf(m),live,finished:!!(L0&&L0.finished),
     conf:Math.round(cl(n(m.confidence),1,5,3)),summary:s(m.summary,500),keys:arr(m.keys,4),risks:arr(m.risks,3),market:s(m.market,240),sources:arr(m.sources,6)};
@@ -657,7 +685,7 @@ async function runMain(mode,o={}){
     const{j,r}=await ask(promptMain(need,cur.map(m=>`${m.homeEn} vs ${m.awayEn} (${m.kickoff})`),date,prev,sel),more?`กำลังหาเพิ่มอีก ${need} คู่`:prev.length?'กำลังวิเคราะห์ใหม่ทั้งหมด: โปรแกรม ข่าว ตัวจริง และราคาล่าสุด':'กำลังค้นโปรแกรม ราคา และข่าวทีม');
     const note=typeof j.note==='string'?j.note.slice(0,300):'';
     const same1=(x,m)=>x.id===m.id||x.kickoff===m.kickoff&&(slug(x.homeEn)===slug(m.homeEn)||slug(x.awayEn)===slug(m.awayEn));
-    const got=(Array.isArray(j.matches)?j.matches:[]).map(norm).filter(Boolean).filter(m=>m.comp==null||sel[m.comp-1]).map(m=>{m.lid=m.comp==null?'':sel[m.comp-1];delete m.comp;const p=prev.find(x=>x.id===m.id)||prev.find(x=>same1(x,m));if(p)m.id=p.id;return m}).filter((m,i,a)=>!cur.some(c=>c.id===m.id)&&a.findIndex(x=>x.id===m.id)===i).slice(0,need);
+    const got=(Array.isArray(j.matches)?j.matches:[]).map(norm).filter(Boolean).filter(m=>m.comp==null||sel[m.comp-1]).map(m=>{m.lid=m.comp==null?'':sel[m.comp-1];delete m.comp;m.playing=!m.live&&(m.playing||m.kickoff.length>=16&&m.kickoff<=nowBKK());const p=prev.find(x=>x.id===m.id)||prev.find(x=>same1(x,m));if(p)m.id=p.id;return m}).filter((m,i,a)=>!cur.some(c=>c.id===m.id)&&a.findIndex(x=>x.id===m.id)===i).slice(0,need);
     if(!got.length){const why=note||(more?'ไม่พบคู่เพิ่มที่ยังไม่เตะในช่วงเวลานี้':'ไม่พบคู่ที่เข้าเงื่อนไขในช่วงเวลานี้ ลองเลือกลีกเพิ่มหรือเปลี่ยนวัน');if(!more){miss=`รอบนี้ไม่พบคู่ที่วิเคราะห์ได้ในลีกที่เลือก: ${namesTxt(sel.map(lgTh))}`;drawStale()}say(more?why:`${miss} · ${why}`);return}
     for(const m of got)m.backup=isBackup(r);
     const list=[...cur,...got].sort((a,b)=>a.kickoff.localeCompare(b.kickoff));
@@ -703,6 +731,8 @@ function diffs(old,m,bp,ap){
   return ch;
 }
 function mergeUpdate(m,n){
+  if(m.live&&(!n.live||m.live.manual&&n.live.min<m.live.min)){Object.assign(m,{summary:n.summary||m.summary,keys:n.keys.length?n.keys:m.keys,risks:n.risks,updated:new Date().toISOString()});m.changes=['ไม่พบสกอร์สดที่ใหม่กว่า ใช้สกอร์เดิม'];return false}
+  delete m.base;if(n.playing&&!m.live)m.playing=true;
   const bp=label(m,calc(m).pick),old={ah:m.ah,ou:m.ou,ref:m.ref,xh:m.xh,xa:m.xa,conf:m.conf,live:m.live};
   const o={...(S.odds[m.id]||{ah:m.ah,ahH:'',ahA:'',ou:m.ou,ouO:'',ouU:''})};
   for(const[lk,a,b]of MKF)if(!String(o[a]??'').trim()&&!String(o[b]??'').trim()&&q4(+o[lk])===old[lk])o[lk]=n[lk];
@@ -762,14 +792,15 @@ function item(m,rk){
   return`<article class="mt${open?' open':''}" id="c-${id}">
   <button class="mh" type="button" data-tog="${id}" aria-expanded="${open}">
     <span class="tm">${esc(kTime(m.kickoff))}<small>${m.live?`<span class="lv"><span class="dot" aria-hidden="true"></span>สด ${m.live.min}'</span>`:esc(dTh(m.kickoff.slice(0,10)))}</small></span>
-    <span class="who"><span class="rkb" id="rk-${id}">อันดับ ${rk}</span><b>${esc(H(m))} – ${esc(A(m))}</b><small>${esc(m.league)} · มั่นใจ ${m.conf}/5${m.isNew?' · <span class="new">คู่ใหม่</span>':m.updated?` · อัปเดต ${esc(hhmm(m.updated))} น.`:''}${m.live?` · <span class="lv">สกอร์ ${m.live.h}-${m.live.a}${m.live.rh||m.live.ra?` · ใบแดง ${m.live.rh}-${m.live.ra}`:''}</span>`:m.kickoff<nowBKK()?' · <span class="risk">เตะไปแล้ว (วิเคราะห์ก่อนเตะ)</span>':''}</small></span>
-    <span class="pk" id="pk-${id}">${pickHTML(m,c)}</span>
+    <span class="who"><span class="rkb" id="rk-${id}">${needScore(m)?'รอสกอร์':`อันดับ ${rk}`}</span><b>${esc(H(m))} – ${esc(A(m))}</b><small>${esc(m.league)} · มั่นใจ ${m.conf}/5${m.isNew?' · <span class="new">คู่ใหม่</span>':m.updated?` · อัปเดต ${esc(hhmm(m.updated))} น.`:''}${m.live?` · <span class="lv">สกอร์ ${m.live.h}-${m.live.a}${m.live.rh||m.live.ra?` · ใบแดง ${m.live.rh}-${m.live.ra}`:''}</span>`:m.kickoff<nowBKK()?` · <span class="risk">${needScore(m)?'กำลังเตะ':'เตะไปแล้ว (วิเคราะห์ก่อนเตะ)'}</span>`:''}</small></span>
+    <span class="pk" id="pk-${id}">${needScore(m)?'<span>กรอกสกอร์</span>':pickHTML(m,c)}</span>
     <span class="chev" aria-hidden="true">▾</span>
   </button>
   <div class="mb">
     ${m.isNew?'<p class="chg"><b>คู่ใหม่</b> เพิ่งเข้ามาในการวิเคราะห์รอบล่าสุด</p>':m.updated?`<p class="chg"><b>อัปเดต ${esc(hhmm(m.updated))} น.</b> ${m.changes?.length?esc(m.changes.join(' · ')):'ข้อมูลล่าสุดไม่เปลี่ยนการวิเคราะห์'}</p>`:''}
     ${liveBox(m)}
-    ${sumHTML(m,c)}
+    ${liveForm(m)}
+    ${needScore(m)?'':`${sumHTML(m,c)}
     <div class="mk2">
       <div class="inrow"><h3>ราคาต่อรอง</h3>
         <label class="ln" for="ah-${id}">เส้นที่ใช้สรุป<select id="ah-${id}" data-id="${id}" data-f="ah">${opts(m,'AH',o.ah??m.ah)}</select><small class="cv" id="cv-ah-${id}">${esc(hint(m,'ah')[0])}</small></label>
@@ -791,14 +822,15 @@ function item(m,rk){
       </div>
       <div class="clr">${hasRef(m)?`<button class="sbtn" type="button" id="ur-${id}" data-useref="${id}"${onRefAll(m)?' disabled':''}>ใช้ราคาอ้างอิง</button>`:''}<button class="sbtn" type="button" id="clr-${id}" data-clr="${id}"${hasP(m.id)?'':' disabled'}>ล้างราคาคู่นี้</button></div>
     </div></details>
-    <div class="acts"><button class="btn" type="button" data-act="save" data-id="${id}">บันทึกรายการแนะนำ</button><button class="btn" type="button" data-act="upd" data-id="${id}">${m.live||m.kickoff<nowBKK()?'อัปเดตสด':'อัปเดตข่าว/ตัวจริง'}</button></div>
+    `}
+    <div class="acts">${needScore(m)?'':`<button class="btn" type="button" data-act="save" data-id="${id}">บันทึกรายการแนะนำ</button>`}<button class="btn" type="button" data-act="upd" data-id="${id}">${m.live||m.kickoff<nowBKK()?'อัปเดตสด':'อัปเดตข่าว/ตัวจริง'}</button></div>
     <details class="why"><summary>เหตุผลจาก Claude</summary><div class="whyb">
       ${m.summary?`<p>${esc(m.summary)}</p>`:''}
       ${m.keys.length?`<ul>${m.keys.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>`:''}
       ${m.risks.length?`<p class="risk">ความเสี่ยง: ${m.risks.map(esc).join(' · ')}</p>`:''}
-      <p class="mut">${m.live?`ประตูที่คาดในเวลาที่เหลือ ${m.xh.toFixed(2)} – ${m.xa.toFixed(2)} · ผลจบเกม: เจ้าบ้านชนะ`:`ประตูที่คาด ${m.xh.toFixed(2)} – ${m.xa.toFixed(2)} · เจ้าบ้านชนะ`} ${pc(c.x12[0])} · เสมอ ${pc(c.x12[1])} · ทีมเยือนชนะ ${pc(c.x12[2])}</p>
+      <p class="mut"${needScore(m)?' hidden':''}>${m.live?`ประตูที่คาดในเวลาที่เหลือ ${m.xh.toFixed(2)} – ${m.xa.toFixed(2)} · ผลจบเกม: เจ้าบ้านชนะ`:`ประตูที่คาด ${m.xh.toFixed(2)} – ${m.xa.toFixed(2)} · เจ้าบ้านชนะ`} ${pc(c.x12[0])} · เสมอ ${pc(c.x12[1])} · ทีมเยือนชนะ ${pc(c.x12[2])}</p>
       ${m.market?`<p class="mut">ราคาตลาดที่พบ: ${esc(m.market)}</p>`:''}
-      <p class="mut small" id="sp-${id}">${splitHTML(m,c)}</p>
+      <p class="mut small" id="sp-${id}">${needScore(m)?'':splitHTML(m,c)}</p>
       ${m.sources.length?`<p class="mut small">อ้างอิง: ${m.sources.map(esc).join(', ')}</p>`:''}
     </div></details>
   </div>
@@ -861,21 +893,22 @@ function drawList(){
 }
 function markSave(m,c){const b=document.querySelector(`[data-act="save"][data-id="${CSS.escape(m.id)}"]`);if(!b)return;const off=!db;b.dataset.off=off?'1':'0';b.disabled=busy||off;b.textContent=!db?'บันทึกไม่ได้ในมุมมองนี้':`บันทึก ${label(m,c.pick)} (${pc(c.pick.pe)})`}
 function updateItem(id){
-  const m=S.analysis?.matches.find(x=>x.id===id);if(!m)return;const c=calc(m),k=CSS.escape(id);
+  const m=S.analysis?.matches.find(x=>x.id===id);if(!m)return;if(needScore(m)){syncClr();drawTop();syncRanks();return}const c=calc(m),k=CSS.escape(id);
   const old=document.getElementById(`sm-${id}`);if(old){const ch=old.dataset.st!==sumState(c);old.outerHTML=sumHTML(m,c);if(ch)document.getElementById(`sm-${id}`)?.classList.add('fl')}
   $(`#la-AH-${k}`).innerHTML=ladHTML(m,c,'AH');$(`#la-OU-${k}`).innerHTML=ladHTML(m,c,'OU');$(`#pk-${k}`).innerHTML=pickHTML(m,c);$(`#sp-${k}`).innerHTML=splitHTML(m,c);markSave(m,c);syncClr();drawTop();syncRanks();
 }
 
 /* ---------- render: top 3 ---------- */
-function ranked(){const a=S.analysis;if(!a)return[];return a.matches.map(m=>({m,c:calc(m)})).sort((x,y)=>(y.c.pick.pe-x.c.pick.pe)||(y.m.conf-x.m.conf)||x.m.kickoff.localeCompare(y.m.kickoff))}
-function top3(){return ranked().slice(0,3)}
-function syncRanks(){ranked().forEach(({m},i)=>{const e=document.getElementById(`rk-${m.id}`);if(e)e.textContent=`อันดับ ${i+1}`})}
+function ranked(){const a=S.analysis;if(!a)return[];return a.matches.map(m=>({m,c:calc(m)})).sort((x,y)=>(needScore(x.m)-needScore(y.m))||(y.c.pick.pe-x.c.pick.pe)||(y.m.conf-x.m.conf)||x.m.kickoff.localeCompare(y.m.kickoff))}
+function top3(){return ranked().filter(x=>!needScore(x.m)).slice(0,3)}
+function syncRanks(){ranked().forEach(({m},i)=>{const e=document.getElementById(`rk-${m.id}`);if(e)e.textContent=needScore(m)?'รอสกอร์':`อันดับ ${i+1}`})}
 function reorder(id,f){const want=ranked().map(x=>`c-${x.m.id}`).join('|'),now=[...document.querySelectorAll('#list .mt')].map(e=>e.id).join('|');if(want===now)return;drawList();const el=document.getElementById(`c-${id}`);el?.scrollIntoView({block:'start'});document.getElementById(`${f}-${id}`)?.focus({preventScroll:true})}
 function drawTop(){
   const t=top3();
-  if(!t.length){$('#top').innerHTML='<p class="empty">ยังไม่มีผลวิเคราะห์ เลือกลีกและจำนวนคู่ แล้วกดปุ่ม “วิเคราะห์”</p>';$('#save3').dataset.off='1';$('#save3').disabled=true;return}
+  const wait=(S.analysis?.matches||[]).filter(needScore).map(m=>`<button class="sbtn wait" type="button" data-go="${esc(m.id)}">กำลังเตะ: ${esc(H(m))} – ${esc(A(m))} · แตะเพื่อกรอกสกอร์</button>`).join('');
+  if(!t.length){$('#top').innerHTML=wait||'<p class="empty">ยังไม่มีผลวิเคราะห์ เลือกลีกและจำนวนคู่ แล้วกดปุ่ม “วิเคราะห์”</p>';$('#save3').dataset.off='1';$('#save3').disabled=true;return}
   $('#topnote').textContent='เรียงตามโอกาสชนะที่โมเดลคำนวณจากข่าวและสถิติ ที่เส้นที่ใช้สรุปของแต่ละคู่ · ไม่ได้ดูราคาจ่าย';
-  $('#top').innerHTML=`<div class="top3">${t.map(({m,c},i)=>{const p=c.pick;return`<button class="tc" type="button" data-go="${esc(m.id)}"><span class="rk">${i+1}</span><span><span class="tp">${esc(label(m,p))}</span><br><span class="small mut">${esc(H(m))} – ${esc(A(m))} · ${m.live?`<span class="lv"><span class="dot" aria-hidden="true"></span>${esc(liveTxt(m))}</span>`:`${esc(kTime(m.kickoff))} น.`}</span><span class="tf"><span>โอกาสชนะ <b>${pc(p.pe)}</b></span><span class="mut">มั่นใจ ${m.conf}/5</span></span></span></button>`}).join('')}</div>`;
+  $('#top').innerHTML=`<div class="top3">${t.map(({m,c},i)=>{const p=c.pick;return`<button class="tc" type="button" data-go="${esc(m.id)}"><span class="rk">${i+1}</span><span><span class="tp">${esc(label(m,p))}</span><br><span class="small mut">${esc(H(m))} – ${esc(A(m))} · ${m.live?`<span class="lv"><span class="dot" aria-hidden="true"></span>${esc(liveTxt(m))}</span>`:`${esc(kTime(m.kickoff))} น.`}</span><span class="tf"><span>โอกาสชนะ <b>${pc(p.pe)}</b></span><span class="mut">มั่นใจ ${m.conf}/5</span></span></span></button>`}).join('')}</div>${wait}`;
   const off=!db;$('#save3').dataset.off=off?'1':'0';$('#save3').disabled=busy||off;
 }
 function drawAll(){drawTop();drawList();drawFresh();drawStale();syncRefresh()}
@@ -924,8 +957,8 @@ function applyShot(j,at){
     if(!parts.length){warn.push(`${H(m)} – ${A(m)}: อ่านเส้นไม่ชัด`);continue}
     o.sh=sh;S.odds[m.id]=o;done.push(`${H(m)} – ${A(m)}: ${parts.join(' · ')}`);
     const sc=typeof r.score==='string'?r.score.replace(/\s/g,'').match(/^(\d+)[-:](\d+)$/):null;
-    if(r.live===true&&!m.live)warn.push(`${H(m)} – ${A(m)}: ในภาพเป็นราคาสด แต่ผลวิเคราะห์เป็นแบบก่อนเตะ กด “อัปเดตสด” ที่คู่นี้ก่อนใช้`);
-    else if(m.live&&sc&&(+sc[1]!==m.live.h||+sc[2]!==m.live.a))warn.push(`${H(m)} – ${A(m)}: สกอร์ในภาพ ${sc[1]}-${sc[2]} ไม่ตรงกับผลวิเคราะห์ ${m.live.h}-${m.live.a} กด “อัปเดตสด” ก่อนใช้`);
+    if(r.live===true&&!m.live)warn.push(`${H(m)} – ${A(m)}: ในภาพเป็นราคาสด แต่ผลวิเคราะห์เป็นแบบก่อนเตะ กรอกสกอร์สดที่คู่นี้ก่อนใช้`);
+    else if(m.live&&sc&&(+sc[1]!==m.live.h||+sc[2]!==m.live.a))warn.push(`${H(m)} – ${A(m)}: สกอร์ในภาพ ${sc[1]}-${sc[2]} ไม่ตรงกับผลวิเคราะห์ ${m.live.h}-${m.live.a} กรอกสกอร์ใหม่ก่อนใช้`);
   }
   const miss=ms.filter(m=>!seen.has(m.id)).map(m=>`${H(m)} – ${A(m)}`),oth=(Array.isArray(j?.others)?j.others:[]).filter(x=>typeof x==='string').slice(0,8).map(x=>x.slice(0,60));
   return{done,warn,miss,oth,ty,note:typeof j?.note==='string'?j.note.slice(0,200):''};
@@ -1044,6 +1077,14 @@ $('#list').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||busy)return;const id=b.dataset.id;
   if(b.dataset.act==='more'){runMain(true);return}
   if(b.dataset.act==='upd')refreshOne(id);
+  if(b.dataset.act==='live'){
+    const m=S.analysis.matches.find(x=>x.id===id);if(!m)return;
+    const raw=k=>document.getElementById(`sc-${k}-${id}`).value.trim(),int=(k,max,d=null)=>{const x=raw(k);return x===''?d:/^\d{1,3}$/.test(x)&&+x<=max?+x:null};
+    const v={min:int('min',120),h:int('h',20),a:int('a',20),rh:int('rh',4,0),ra:int('ra',4,0)};
+    if(Object.values(v).some(x=>x===null)){say('กรอกนาที และสกอร์ของทั้งสองทีมเป็นตัวเลข');return}
+    setLiveScore(m,v);S.open=id;persist();drawAll();document.getElementById(`c-${id}`)?.scrollIntoView({block:'start'});
+    sayDone(`คำนวณสดแล้ว นาทีที่ ${v.min} สกอร์ ${v.h}-${v.a}`,'ต่อไปเลือก “เส้นที่ใช้สรุป” ให้ตรงกับราคาสดใน SBOBET');
+  }
   if(b.dataset.act==='save'){const m=S.analysis.matches.find(x=>x.id===id),c=m&&calc(m);if(m&&await savePick(m,c))say(`บันทึก “${label(m,c.pick)}” แล้ว ดูได้ในแท็บบันทึกผล`)}
 });
 $('#shot').onclick=()=>{if(busy)return;const f=$('#shotf');f.value='';if(imgLim?.mediaTypes?.length)f.accept=imgLim.mediaTypes.join(',');f.click()};
