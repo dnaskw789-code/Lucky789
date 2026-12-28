@@ -304,7 +304,7 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 
 <div class="fbusy" id="fbusy" hidden><span class="spin" aria-hidden="true"></span><span id="fbmsg">กำลังวิเคราะห์</span><span id="fbt" class="small"></span></div>
 <div class="toast" id="toast" role="status" hidden><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="tmsg">วิเคราะห์เสร็จแล้ว</span><button class="btn" id="tgo" type="button">ดูผล</button></div>
-<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.4</span></div></footer>
+<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.5</span></div></footer>
 
 <script>
 {
@@ -323,7 +323,7 @@ const REGIONS=[
   {k:'cafc',n:'แอฟริกา (CAF)',items:[['cafcl','ซีเอเอฟ แชมเปียนส์ลีก','CAF Champions League',0,'c'],['cafcc','ซีเอเอฟ คอนเฟเดอเรชันคัพ','CAF Confederation Cup',0,'c']]},
   {k:'nat',n:'ทีมชาติ',items:[['intl','รายการทางการ','official international matches (World Cup qualifiers, Nations League, continental tournaments)',0,'c']]}]},
  {r:'ยุโรป',c:[
-  {k:'eng',n:'อังกฤษ',items:[['epl','พรีเมียร์ลีก','English Premier League',1],['efl','แชมเปียนชิพ','English Championship'],['eng3','ลีกวัน','English League One'],['fac','เอฟเอ คัพ','FA Cup',0,'c'],['eflc','คาราบาว คัพ','EFL Cup (Carabao Cup)',0,'c']]},
+  {k:'eng',n:'อังกฤษ',items:[['epl','พรีเมียร์ลีก','English Premier League',1],['efl','แชมเปียนชิพ','English Championship'],['eng3','ลีกวัน','English League One'],['eng4','ลีกทู','English League Two'],['eng5','เนชันแนลลีก','English National League (fifth tier)'],['eng6n','เนชันแนลลีก เหนือ','English National League North (sixth tier)'],['eng6s','เนชันแนลลีก ใต้','English National League South (sixth tier)',0,0,6],['fac','เอฟเอ คัพ','FA Cup',0,'c'],['eflc','คาราบาว คัพ','EFL Cup (Carabao Cup)',0,'c']]},
   {k:'esp',n:'สเปน',items:[['liga','ลาลีกา','Spanish La Liga',1],['liga2','เซกุนดา ดิบิซิออน','Spanish Segunda Division (LaLiga Hypermotion)'],['esp3','พรีเมรา เฟเดราซิออน','Spanish Primera Federacion (third tier)'],['cdr','โกปา เดล เรย์','Copa del Rey',0,'c']]},
   {k:'ita',n:'อิตาลี',items:[['sa','เซเรียอา','Italian Serie A',1],['sb','เซเรียบี','Italian Serie B'],['ita3','เซเรียซี','Italian Serie C'],['ci','โกปปา อิตาเลีย','Coppa Italia',0,'c']]},
   {k:'ger',n:'เยอรมนี',items:[['bl','บุนเดสลีกา','German Bundesliga',1],['bl2','บุนเดสลีกา 2','German 2. Bundesliga'],['ger3','3. ลีกา','German 3. Liga'],['dfb','เดเอฟเบ โพคาล','DFB-Pokal',0,'c']]},
@@ -360,7 +360,7 @@ const REGIONS=[
 const COUNTRIES=REGIONS.flatMap(r=>r.c);
 const ALL=COUNTRIES.flatMap(c=>c.items);
 const CAT=Object.fromEntries(ALL.map(x=>[x[0],x])),CTY_OF={},TIER={};
-for(const c of COUNTRIES){let t=0;for(const x of c.items){CTY_OF[x[0]]=c.k;if(!x[4])TIER[x[0]]=++t}}
+for(const c of COUNTRIES){let t=0;for(const x of c.items){CTY_OF[x[0]]=c.k;if(!x[4])TIER[x[0]]=x[5]||++t}}
 const CE={eng:'england',esp:'spain',ita:'italy',ger:'germany',fra:'france',ned:'netherlands holland',por:'portugal',bel:'belgium',tur:'turkey turkiye türkiye',sco:'scotland',gre:'greece',aut:'austria',sui:'switzerland',den:'denmark',nor:'norway',swe:'sweden',sau:'saudi arabia saudi',jpn:'japan',kor:'south korea korea republic korea',tha:'thailand',idn:'indonesia',mys:'malaysia',chn:'china china pr',aus:'australia',usa:'united states usa',bra:'brazil',arg:'argentina',mex:'mexico',egy:'egypt',vnm:'vietnam viet nam'};
 const ctyKey=c=>{const v=String(c||'').toLowerCase().trim();if(!v)return'x-other';for(const[k,n]of Object.entries(CE))if((' '+n+' ').includes(' '+v+' '))return k;return'x-'+slug(v)};
 const MAIN=ALL.filter(x=>x[3]).map(x=>x[0]);
@@ -442,10 +442,10 @@ const pctChip=s=>`<span class="v pp">${pc(s.pe)}</span>`;
 
 /* ---------- leagues ---------- */
 function loadLeagues(){if(Array.isArray(S.leagues))return;try{const v=JSON.parse(localStorage.getItem('ball.leagues')||'null');if(Array.isArray(v)){S.leagues=v;return}}catch(e){}S.leagues=[...MAIN]}
-function addNewLeagues(){for(const[flag,ids]of[['ball.lg.sea',['idn','mys']],['ball.lg.egy',['egy']],['ball.lg.vnm',['vnm']]]){try{if(localStorage.getItem(flag))continue;localStorage.setItem(flag,'1')}catch(e){return}S.leagues=[...new Set([...S.leagues,...ids])];keepLeagues()}}
+function addNewLeagues(){for(const[flag,ids]of[['ball.lg.sea',['idn','mys']],['ball.lg.egy',['egy']],['ball.lg.vnm',['vnm']],['ball.lg.eng',['eng4','eng5','eng6n','eng6s']]]){try{if(localStorage.getItem(flag))continue;localStorage.setItem(flag,'1')}catch(e){return}S.leagues=[...new Set([...S.leagues,...ids])];keepLeagues()}}
 function keepLeagues(){try{localStorage.setItem('ball.leagues',JSON.stringify(S.leagues))}catch(e){}}
 /* leagues playing on the chosen day: one web-search call per date, cached on this device */
-const SCAN_V=3;
+const SCAN_V=4;
 let DAY=null,scanCtl=null,scanErr='',dayOnly=true,scanT=null,scanProg=null;
 const REG_OF=r=>REGIONS.find(x=>x.r===r).c.map(c=>c.k);
 const SCANS=[
