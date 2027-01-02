@@ -47,6 +47,35 @@ button,input,select{font:inherit;font-size:16px;color:inherit}
 .bkp{margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid #b9707f;background:#2c1b24;color:#f2b8c2;font-size:14px;line-height:1.55}
 .win{margin-top:8px;font-size:15px;color:var(--hdmut)}
 .win:empty{display:none}
+.wide{width:100%;margin-top:14px;min-height:48px}
+.howlab{margin:16px 0 6px;font-size:15px;color:var(--hdmut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{min-height:58px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--field);cursor:pointer;display:grid;gap:0;line-height:1.35}
+.seg button b{font-size:17px}
+.seg button small{font-size:13px;color:var(--mut)}
+.seg button[aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.seg button[aria-checked=true] small{color:var(--accink)}
+#autoctl{margin-top:12px}
+#autoctl[hidden],#pickctl[hidden],#fxload[hidden]{display:none}
+.fxbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:15px}
+.fxbar span{flex:1 1 100%;color:var(--hdmut)}
+.fxbar button{min-height:40px}
+.fxg{margin:12px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fxg label{display:flex;gap:10px;align-items:center;padding:8px 12px;min-height:48px;cursor:pointer}
+.fxg input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
+.fxh{background:var(--hd)}
+.fxh b{flex:1}
+.fxh small{color:var(--hdmut)}
+.fxm{border-top:1px solid var(--line)}
+.fxm:has(input:checked){background:rgba(179,163,236,.14)}
+.fxm .t{flex:none;width:52px;font-size:15px;line-height:1.35;color:var(--mut)}
+.fxm .t small{display:block;font-size:12px}
+.fxm .n{flex:1;line-height:1.4}
+.fxgo{position:sticky;bottom:8px;z-index:5;margin-top:12px;padding:10px;border-radius:14px;background:var(--zbg);border:1px solid var(--accline);display:grid;gap:4px}
+.fxgo button{width:100%;min-height:48px}
+.fxgo small{color:var(--hdmut);font-size:14px;text-align:center}
+#lgdone{position:sticky;bottom:8px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+.lgwait{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding:14px;border-radius:12px;border:1px dashed var(--line)}
 #lgpanel{margin-top:14px;background:rgba(0,0,0,.28);color:var(--ink);border-radius:14px;padding:14px 16px}
 #lgpanel[hidden]{display:none}
 .lgtop{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
@@ -246,8 +275,6 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
     <div class="ctl">
       <label for="date">วันแข่ง<input type="date" id="date"></label>
       <button class="btn lgbtn" id="lgbtn" type="button" aria-expanded="false" aria-controls="lgpanel">ลีก</button>
-      <label for="cnt">จำนวนคู่<select id="cnt"><option value="3">3 คู่</option><option value="4">4 คู่</option><option value="5" selected>5 คู่</option><option value="6">6 คู่</option><option value="7">7 คู่</option><option value="8">8 คู่</option></select></label>
-      <button class="btn go" id="run" type="button">วิเคราะห์</button>
     </div>
     <p class="win" id="win"></p>
     <p class="win" id="picked"></p>
@@ -260,6 +287,22 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
       </div>
       <div id="dayst" class="dayst" aria-live="polite" hidden></div>
       <div id="lgs"></div>
+      <button class="btn acc wide" id="lgdone" type="button">เลือกลีกเสร็จแล้ว</button>
+    </div>
+    <div id="how">
+      <p class="howlab" id="howlab">วิธีวิเคราะห์</p>
+      <div class="seg" role="radiogroup" aria-labelledby="howlab">
+        <button type="button" role="radio" data-mode="auto" aria-checked="true"><b>ให้แอพคัดให้</b><small>คัดคู่ที่น่าจะชนะราคา</small></button>
+        <button type="button" role="radio" data-mode="pick" aria-checked="false"><b>เลือกคู่เอง</b><small>บางคู่หรือทั้งลีก</small></button>
+      </div>
+      <div class="ctl" id="autoctl">
+        <label for="cnt">จำนวนคู่<select id="cnt"><option value="3">3 คู่</option><option value="4">4 คู่</option><option value="5" selected>5 คู่</option><option value="6">6 คู่</option><option value="7">7 คู่</option><option value="8">8 คู่</option></select></label>
+        <button class="btn go" id="run" type="button">วิเคราะห์</button>
+      </div>
+      <div id="pickctl" hidden>
+        <button class="btn go wide" id="fxload" type="button">แสดงรายชื่อคู่</button>
+        <div id="fx"></div>
+      </div>
     </div>
     </div>
     <div class="status" id="busy" role="status" hidden><span class="spin" aria-hidden="true"></span><span id="bmsg"></span><span id="btime" class="small"></span><button class="btn" id="stop" type="button">หยุด</button><small class="btip">ใช้เวลาหลายนาที · ถ้าสลับไปแอปอื่นแล้วการวิเคราะห์หยุด กลับมากด “เริ่มวิเคราะห์อีกครั้ง” ได้</small></div>
@@ -304,7 +347,7 @@ footer{padding-block:18px 28px;border-top:1px solid var(--line);font-size:15px;c
 
 <div class="fbusy" id="fbusy" hidden><span class="spin" aria-hidden="true"></span><span id="fbmsg">กำลังวิเคราะห์</span><span id="fbt" class="small"></span></div>
 <div class="toast" id="toast" role="status" hidden><span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="tmsg">วิเคราะห์เสร็จแล้ว</span><button class="btn" id="tgo" type="button">ดูผล</button></div>
-<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.5</span></div></footer>
+<footer><div class="wrap">วิเคราะห์จากข่าวและโมเดลประตู (Poisson) ไม่การันตีผล เส้นและราคาจริงต้องดูจาก SBOBET เอง<span class="ver">เวอร์ชัน V6.6</span></div></footer>
 
 <script>
 {
@@ -458,6 +501,10 @@ try{dayOnly=localStorage.getItem('ball.dayonly')!=='0'}catch(e){}
 function loadDay(d){try{const v=JSON.parse(localStorage.getItem('ball.day2.'+d)||'null');if(v&&v.date===d&&Array.isArray(v.items))return v}catch(e){}return null}
 function keepDay(v){try{localStorage.setItem('ball.day2.'+v.date,JSON.stringify(v));for(const k of Object.keys(localStorage))if(k.startsWith('ball.day.'))localStorage.removeItem(k);const ks=Object.keys(localStorage).filter(k=>k.startsWith('ball.day2.')).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}}
 const dayHere=()=>DAY&&DAY.date===S.date?DAY:null;
+let MODE='auto',FIX=null,fxSel=new Set(),showAll=false;
+try{MODE=localStorage.getItem('ball.mode')==='pick'?'pick':'auto';const v=JSON.parse(localStorage.getItem('ball.fix')||'null');if(v&&Array.isArray(v.list)){FIX=v;fxSel=new Set(v.sel||[])}}catch(e){}
+/* true until today's leagues have arrived for the first time */
+const lgLoading=()=>!!scanCtl&&!dayHere()&&dayOnly&&!showAll;
 const dayMode=()=>!!(dayOnly&&dayHere()&&DAY.items.length);
 const dayIds=()=>new Set((dayHere()?.items||[]).map(x=>x.id));
 function lgEn(id){if(CAT[id])return CAT[id][2];const x=dayHere()?.items.find(i=>i.id===id);return x?x.en:''}
@@ -538,6 +585,7 @@ let lgOpen=null;
 function drawLeagues(){
   if(!lgOpen)lgOpen=new Set(COUNTRIES.filter(c=>c.items.some(x=>S.leagues.includes(x[0]))).map(c=>c.k));
   const dm=dayMode();drawDaySt();
+  if(lgLoading()){$('#lgs').innerHTML='<div class="lgwait"><span class="spin" aria-hidden="true"></span><b>กำลังโหลดลีกที่เตะ '+esc(dTh(S.date))+'</b><button class="sbtn" type="button" id="showall">เลือกจากทุกลีกเลย</button></div>';sumLeagues();return}
   const vr=viewRegions(),fc=forceIds();
   const card=(r,c,op,rest)=>`<details class="cty" data-k="${esc(c.k)}" data-w="${c.items.every(x=>x.cup)||r.r.startsWith('ถ้วย')?'ทั้งกลุ่ม':'ทั้งประเทศ'}"${op?' open':''}><summary><b>${esc(c.n)}</b><span class="cn"></span></summary><div class="chips">${c.items.map(x=>`<label class="chip" title="${esc(x.en)}"><input type="checkbox" id="lg-${esc(x.id)}" value="${esc(x.id)}"${S.leagues.includes(x.id)&&(!rest||fc.has(x.id))?' checked':''}>${x.t?`<i class="tn" aria-label="ระดับ ${x.t}">${x.t}</i>`:''}${esc(x.th)}${x.n?`<span class="nm">${x.n} คู่</span>`:''}</label>`).join('')}${c.items.length>1?`<button class="ctog" type="button" data-cty="${esc(c.k)}"></button>`:''}</div></details>`;
   const regHTML=(rs,rest)=>rs.map(r=>`<div class="reg"><h3>${esc(r.r)}</h3><div class="cts">${r.c.map(c=>card(r,c,rest?c.items.some(x=>fc.has(x.id)):dm||lgOpen.has(c.k),rest)).join('')}</div></div>`).join('');
@@ -546,7 +594,7 @@ function drawLeagues(){
 }
 function sumLeagues(){const act=activeIds(),n=act.length,dm=dayMode(),allN=dm?DAY.items.length:ALL.length,dI=dm?dayIds():null,allDay=dm&&allN>0&&[...dI].every(i=>act.includes(i));
   $('#lgbtn').classList.toggle('ld',!!scanCtl);$('#lgbtn').innerHTML=scanCtl?'<span class="spin sm" aria-hidden="true"></span>กำลังโหลดลีก':esc(dm?(allDay&&n===allN?`ลีก: ทุกลีกที่มีแข่ง ▾`:`ลีก: ${n} (มีแข่ง) ▾`):(n===ALL.length?'ลีก: ทั้งหมด ▾':`ลีก: ${n} รายการ ▾`));
-  $('#lgbtn').setAttribute('aria-busy',String(!!scanCtl));$('#run').disabled=busy||!n;win();$('#picked').textContent=n&&!scanCtl?`จะวิเคราะห์ ${n} ลีก: ${namesTxt(act.map(lgTh))}`:'';drawStale();
+  $('#lgbtn').setAttribute('aria-busy',String(!!scanCtl));$('#run').disabled=busy||!n||lgLoading();win();$('#lgdone').textContent=n&&!lgLoading()?`เลือกลีกเสร็จแล้ว · ${n} ลีก`:'เลือกลีกเสร็จแล้ว';$('#picked').textContent=n&&!lgLoading()?`เลือกแล้ว ${n} ลีก: ${namesTxt(act.map(lgTh))}`:'';drawStale();drawFix();
   document.querySelectorAll('#lgs .cty').forEach(d=>{const ins=[...d.querySelectorAll('input')],k=ins.filter(x=>x.checked).length,e=d.querySelector('.cn'),b=d.querySelector('.ctog');e.textContent=k?`เลือก ${k}/${ins.length}`:`${ins.length} รายการ`;e.classList.toggle('on',!!k);if(b)b.textContent=(k===ins.length?'ล้าง':'เลือก')+d.dataset.w})}
 function setLeagues(ids){S.leagues=[...new Set(ids)];keepLeagues();drawLeagues()}
 
@@ -569,7 +617,7 @@ function drawResume(){
   if(j&&!busy&&!(Date.now()-new Date(j.at)<6*3600e3)){S.job=null;persist()}
   const show=!!S.job&&!busy;b.hidden=!show;if(!show)return;
   $('#rmsg').textContent=`การวิเคราะห์ที่เริ่มเมื่อ ${hhmm(j.at)} น. ยังไม่เสร็จ · ${j.why||'อาจเพราะสลับไปแอปอื่นแล้วมือถือพักแอป Claude ไว้'} ผลเดิมยังอยู่ครบ`;
-  $('#rgo').disabled=!sample;
+  $('#rgo').disabled=!sample;$('#rgo').textContent=j.mode==='pick'?`วิเคราะห์ที่เหลือ ${j.todo?.length||0} คู่`:'เริ่มวิเคราะห์อีกครั้ง';
 }
 function setBusy(on,txt){
   busy=on;$('#busy').hidden=!on;clearInterval(timer);if(on){hid=document.hidden;wake(true)}else wake(false);drawResume();
@@ -677,7 +725,7 @@ function norm(m,i){
 async function runMain(mode,o={}){
   say('');
   const more=mode===true,refresh=mode==='refresh';if(more&&!S.analysis)return;
-  const date=more?S.analysis.date:(o.date||S.date),sel=selIds(),prev=!more&&S.analysis&&S.analysis.date===date?S.analysis.matches.filter(m=>m.lid?sel.includes(m.lid):!!S.analysis.ids&&sameIds(S.analysis.ids,sel)):[];
+  const date=more?S.analysis.date:(o.date||S.date),sel=selIds(),prev=!more&&S.analysis&&S.analysis.date===date&&S.analysis.mode!=='pick'?S.analysis.matches.filter(m=>m.lid?sel.includes(m.lid):!!S.analysis.ids&&sameIds(S.analysis.ids,sel)):[];
   const target=more?clampN(S.analysis.n||5):o.n?clampN(o.n):S.n,cur=more?S.analysis.matches:[],need=target-cur.length;if(need<=0)return;
   const job={mode:more?'more':refresh?'refresh':'new',date,n:target,at:new Date().toISOString()};S.job=job;saveNow();miss='';drawStale();
   let keep=false;
@@ -708,13 +756,130 @@ async function runMain(mode,o={}){
   }finally{if(!keep&&S.job===job)S.job=null;saveNow();drawResume()}
 }
 const selIds=()=>activeIds().filter(lgEn);
+
+/* ---------- pick your own matches ---------- */
+const chunk=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
+const koMs=k=>Date.parse(String(k).replace(' ','T')+':00+07:00');
+const STOP_ALL=['rate_limited','not_granted','sampling_disabled','session_expired','capability_disabled'];
+/* two requests at a time; a failure that would repeat empties the queue */
+async function lanes(parts,work){
+  const q=[...parts],bad=[];let err=null;
+  await Promise.all([0,1].map(async()=>{while(q.length&&!ctl.signal.aborted){const part=q.shift();try{await work(part)}catch(e){if(e?.code==='cancelled')return;bad.push(part);err=e;if(STOP_ALL.includes(e?.code))q.length=0}}}));
+  return{bad,err};
+}
+function promptFix(date,ids){
+  return`You list football fixtures for a Thai bettor who uses SBOBET.
+Current time: ${nowBKK()} Thailand time (UTC+7).
+Window (Thailand time): from ${date} 10:00 to ${nextDay(date)} 09:59. Convert kick-off times to Thailand time before deciding (Japan and Korea = Thailand + 2 h, China = Thailand + 1 h, Saudi Arabia = Thailand - 4 h, Egypt = Thailand - 5 h (- 4 h from late April to late October), UK = Thailand - 7 h in winter, Brazil = Thailand - 10 h).
+Competitions: ${ids.map((id,i)=>`[${i+1}] ${lgEn(id)}`).join('; ')}.
+Search the web for the fixtures of EACH competition above and list EVERY one of its matches in the window that has not finished at the current time (matches being played now included${date===todayBKK()?', also ones that kicked off before the window and are still being played':''}). Do not list matches of other competitions, postponed or cancelled matches, or matches you did not see in a source.
+Reply with ONLY this JSON, no other text:
+{"matches":[{"competition":1,"kickoff":"YYYY-MM-DD HH:mm (Thailand time)","homeEn":"home team English name","awayEn":"away team English name"}],"note":"หมายเหตุสั้นๆ ภาษาไทย หรือสตริงว่าง"}`;
+}
+const fixOk=()=>!!FIX&&FIX.date===S.date&&sameIds(FIX.ids,selIds());
+const fxList=()=>(FIX?.list||[]).filter(x=>Date.now()-koMs(x.kickoff)<150*60e3);
+function keepFix(){if(FIX)FIX.sel=[...fxSel];try{localStorage.setItem('ball.fix',JSON.stringify(FIX))}catch(e){}}
+async function loadFix(){
+  const sel=selIds(),date=S.date;if(busy||!sample||!sel.length)return;say('');
+  ctl=new AbortController();const parts=chunk(sel,8),seen=new Map(),notes=[];let done=0,res;
+  setBusy(true,'กำลังโหลดรายชื่อคู่ของลีกที่เลือก');
+  try{
+    res=await lanes(parts,async ids=>{
+      const r=await think(promptFix(date,ids),{signal:ctl.signal,cache:false,webSearch:true},()=>{}),j=parseJ(r.text||'');if(!j)throw{code:'invalid_json'};
+      if(typeof j.note==='string'&&j.note.trim())notes.push(j.note.trim().slice(0,200));
+      for(const m of Array.isArray(j.matches)?j.matches:[]){
+        const lid=ids[Math.round(+m?.competition)-1],t=v=>typeof v==='string'?v.trim():'',home=t(m?.homeEn).slice(0,80),away=t(m?.awayEn).slice(0,80),ko=t(m?.kickoff).slice(0,16);
+        if(!lid||!home||!away||!Number.isFinite(koMs(ko)))continue;
+        const id=[slug(home),slug(away),ko.slice(0,10).replace(/-/g,'')].filter(Boolean).join('_');
+        seen.set(id,{id,lid,league:lgTh(lid),leagueEn:lgEn(lid),kickoff:ko,homeEn:home,awayEn:away});
+      }
+      done++;if(parts.length>1)$('#bmsg').textContent=$('#fbmsg').textContent=`กำลังโหลดรายชื่อคู่ ${done}/${parts.length}`;
+    });
+  }finally{setBusy(false)}
+  if(ctl.signal.aborted){say('หยุดการโหลดรายชื่อแล้ว');return}
+  if(res.bad.length===parts.length){fail(res.err);return}
+  FIX={date,ids:sel,at:new Date().toISOString(),list:[...seen.values()].sort((a,b)=>a.kickoff.localeCompare(b.kickoff)),failed:res.bad.flat().map(lgTh),note:notes.join(' · ').slice(0,300)};
+  fxSel=new Set([...fxSel].filter(i=>seen.has(i)));keepFix();drawFix();
+  const n=fxList().length;sayDone('โหลดรายชื่อคู่แล้ว',n?`${n} คู่ เลือกคู่แล้วกดวิเคราะห์`:'ไม่พบคู่ในลีกที่เลือก');
+}
+function drawFix(){
+  const pick=MODE==='pick';$('#autoctl').hidden=pick;$('#pickctl').hidden=!pick;
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-checked',String(b.dataset.mode===MODE));
+  if(!pick)return;
+  const ok=fixOk(),load=$('#fxload'),box=$('#fx');
+  load.hidden=ok;load.disabled=busy||!sample||!selIds().length||lgLoading();
+  if(!ok){box.innerHTML=FIX&&FIX.date===S.date&&!lgLoading()?'<p class="win">ลีกที่เลือกเปลี่ยนไป กด “แสดงรายชื่อคู่” อีกครั้ง</p>':'';return}
+  const list=fxList(),by=new Map(),off=busy?' disabled':'';for(const x of list){if(!by.has(x.lid))by.set(x.lid,[]);by.get(x.lid).push(x)}
+  const picked=list.filter(x=>fxSel.has(x.id)).length,rounds=Math.ceil(picked/12),now=nowBKK();
+  const none=FIX.ids.filter(i=>!by.has(i)).map(lgTh);
+  box.innerHTML=`<div class="fxbar"><span><b>${list.length} คู่</b> · โหลดเมื่อ ${esc(hhmm(FIX.at))} น.${none.length?` · ไม่พบคู่ใน: ${esc(namesTxt(none))}`:''}${FIX.failed?.length?` · <span class="risk">โหลดไม่สำเร็จ: ${esc(namesTxt(FIX.failed))}</span>`:''}</span><button class="sbtn" type="button" id="fxall"${off}>เลือกทุกคู่</button><button class="sbtn" type="button" id="fxnone"${off}>ล้าง</button><button class="sbtn" type="button" id="fxre"${off}>โหลดใหม่</button></div>`
+    +[...by].map(([lid,ms])=>{const k=ms.filter(x=>fxSel.has(x.id)).length;return`<div class="fxg"><label class="fxh"><input type="checkbox" data-fxlg="${esc(lid)}"${k===ms.length?' checked':''}${off}><b>${esc(ms[0].league)}</b><small>${k?`เลือก ${k}/${ms.length}`:`${ms.length} คู่`}</small></label>${ms.map(x=>`<label class="fxm"><input type="checkbox" data-fx="${esc(x.id)}"${fxSel.has(x.id)?' checked':''}${off}><span class="t">${esc(kTime(x.kickoff))}${x.kickoff<=now?'<small class="lv">กำลังเตะ</small>':`<small>${esc(dTh(x.kickoff.slice(0,10)))}</small>`}</span><span class="n">${esc(x.homeEn)} – ${esc(x.awayEn)}</span></label>`).join('')}</div>`}).join('')
+    +(list.length?`<div class="fxgo"><button class="btn acc" type="button" id="fxrun"${busy||!picked?' disabled':''}>${picked?`วิเคราะห์ ${picked} คู่ที่เลือก`:'เลือกคู่ที่ต้องการก่อน'}</button>${picked?`<small>ประมาณ ${rounds}–${rounds*3} นาที${picked>18?' · เลือกหลายคู่ใช้โควต้า Claude มาก':''}</small>`:''}</div>`:'');
+  for(const c of box.querySelectorAll('[data-fxlg]')){const ms=by.get(c.dataset.fxlg),k=ms.filter(x=>fxSel.has(x.id)).length;c.indeterminate=k>0&&k<ms.length}
+}
+function promptChosen(list){
+  return`You are a professional football analyst for Asian handicap (AH) and over/under (O/U) markets. The reader is a Thai bettor who uses SBOBET with European (decimal) odds.
+
+Current time: ${nowBKK()} Thailand time (UTC+7).
+The reader chose these matches. Analyse EVERY one of them and no other match:
+${list.map((m,i)=>`[${i+1}] ${m.homeEn} vs ${m.awayEn} | ${m.leagueEn} | kick-off ${m.kickoff} Thailand time`).join('\n')}
+
+Steps:
+1. For each match check whether it is being played now; if so treat it as live (step 6). Leave a match out only if it has finished, been postponed or cancelled, or does not exist, and say which and why in note, in Thai.
+2. For each match search the latest market odds (1X2, totals, AH if available), injuries and suspensions, confirmed or predicted line-ups, recent form and head-to-head. Ignore pages about a different season or fixture. Missing team news, odds or a live score is NOT a reason to leave a match out: lower its confidence and say what is missing in risks.
+3. For a match not started yet, estimate expected goals over 90 minutes for each side (xgHome, xgAway) from the evidence: season and recent goals and xG for and against with home/away splits, team news and likely line-ups, head-to-head, motivation and fixture congestion. Use de-vigged market odds as a cross-check; if your estimate differs clearly from the market, give the reason in keys. Be realistic, do not inflate. Put the most telling statistics in keys.
+4. Estimate SBOBET's main Asian lines in steps of 0.25: ahLine is the handicap applied to the HOME team (negative = home gives goals, e.g. -0.75; positive = home receives), ouLine is the main total line.
+5. ${REFTXT}
+6. ${LIVE}
+7. Where sources conflict, say so in risks.
+
+Reply with ONLY this JSON, no other text. Write every prose field in Thai and keep it short. Always write team names in English, exactly as in the list. confidence is 1-5. In each match, "match" is its number in the list above.
+{"matches":[${FIELDS.replace('{','{"match":1,')}],"note":"หมายเหตุสั้นๆ หรือสตริงว่าง"}`;
+}
+/* analyses the chosen matches six at a time, showing each group as soon as it is back */
+async function runPick(old){
+  if(busy||!sample)return;
+  const resume=!!old,sel=resume?old.sel:selIds(),todo=resume?old.todo:fxList().filter(x=>fxSel.has(x.id));if(!todo?.length)return;say('');
+  const date=resume?old.date:S.date,total=resume?old.total:todo.length;
+  const job={mode:'pick',date,sel,names:resume?old.names:sel.map(lgTh),total,todo,n:total,at:new Date().toISOString()};
+  S.job=job;saveNow();miss='';drawStale();
+  let cur=resume&&S.analysis?.mode==='pick'&&S.analysis.run===old.run?S.analysis:null;job.run=cur?cur.run:job.at;
+  const parts=chunk(todo,6),done=()=>total-job.todo.length,txt=()=>`กำลังวิเคราะห์คู่ที่เลือก ${done()}/${total} คู่`;
+  ctl=new AbortController();setBusy(true,txt());let res;
+  try{
+    res=await lanes(parts,async part=>{
+      const r=await think(promptChosen(part),{signal:ctl.signal,cache:false,webSearch:true},()=>{}),j=parseJ(r.text||'');if(!j)throw{code:'invalid_json'};
+      const got=[];
+      for(const raw of Array.isArray(j.matches)?j.matches:[]){
+        const f=part[Math.round(+raw?.match)-1];if(!f||got.some(g=>g.id===f.id))continue;
+        const m=norm({...raw,homeEn:f.homeEn,awayEn:f.awayEn,kickoff:/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(raw.kickoff)?raw.kickoff:f.kickoff},0);if(!m)continue;
+        delete m.comp;Object.assign(m,{id:f.id,lid:f.lid,league:m.league||f.league,playing:!m.live&&(m.playing||m.kickoff<=nowBKK()),backup:isBackup(r)});got.push(m);
+      }
+      if(!got.length&&!(typeof j.note==='string'&&j.note.trim()))throw{code:'empty_completion'};
+      for(const m of got)if(!(S.odds[m.id]&&hasP(m.id)))S.odds[m.id]=fromRef(m);
+      if(!cur){cur={mode:'pick',run:job.run,date,n:total,at:new Date().toISOString(),ids:sel,names:job.names,model:aiName(r),note:'',matches:[],dropped:[],missing:[]};S.open=null}
+      cur.matches=[...cur.matches.filter(x=>!got.some(g=>g.id===x.id)),...got].sort((a,b)=>a.kickoff.localeCompare(b.kickoff));
+      cur.missing=[...cur.missing,...part.filter(f=>!got.some(g=>g.id===f.id)).map(f=>`${f.homeEn} – ${f.awayEn}`)];
+      if(typeof j.note==='string'&&j.note.trim())cur.note=[cur.note,j.note.trim()].filter(Boolean).join(' · ').slice(0,300);
+      S.analysis=cur;job.todo=job.todo.filter(x=>!part.some(p=>p.id===x.id));persist();drawAll();
+      $('#bmsg').textContent=$('#fbmsg').textContent=txt();
+    });
+  }finally{setBusy(false)}
+  const stopped=ctl.signal.aborted,left=job.todo.length;
+  if(!left||stopped){if(S.job===job)S.job=null}
+  else{job.why=hid?'หยุดกลางทางตอนสลับไปแอปอื่น มือถือพักแอป Claude ไว้':res.err?.code==='rate_limited'?'ถึงลิมิตการใช้งาน Claude รอสักครู่แล้วกดต่อ':'บางคู่วิเคราะห์ไม่สำเร็จ'}
+  saveNow();drawAll();drawResume();
+  const got=cur?cur.matches.length:0;
+  if(!got){if(stopped)say('หยุดการวิเคราะห์แล้ว ผลเดิมยังอยู่');else{miss='การวิเคราะห์รอบล่าสุดไม่สำเร็จ';drawStale();if(res.err)fail(res.err)}return}
+  sayDone(stopped?'หยุดแล้ว':left?'วิเคราะห์ได้บางส่วน':`วิเคราะห์เสร็จแล้ว ${hhmm(new Date().toISOString())} น.`,`ได้ ${got} คู่ จาก ${total}${cur.matches.some(m=>m.backup)?' · ใช้รุ่นสำรอง Haiku บางส่วน':''}`);toast(`วิเคราะห์แล้ว ${got} คู่`);
+}
 function lgTh(id){const x=CAT[id]?null:dayHere()?.items.find(i=>i.id===id),k=CAT[id]?CTY_OF[id]:x?.k,c=COUNTRIES.find(c=>c.k===k),n=CAT[id]?CAT[id][1]:x?.th||'';return c?(CONT.has(k)?n:`${c.n} ${n}`):`${x?.cty||''} ${n}`.trim()}
 const namesTxt=a=>a.length>6?`${a.slice(0,6).join(', ')} และอีก ${a.length-6} ลีก`:a.join(', ');
 const sameIds=(a,b)=>[...a].sort().join()===[...b].sort().join();
 /* says so when the results on screen are not from the leagues and day now selected */
 function drawStale(){
   const e=$('#stale'),a=S.analysis;if(!a){e.hidden=true;return}
-  const sel=selIds(),diff=!scanCtl&&(!a.ids||a.date!==S.date||a.ids.some(i=>!S.leagues.includes(i))||sel.some(i=>!a.ids.includes(i)));
+  const sel=selIds(),diff=!scanCtl&&(!a.ids||a.date!==S.date||a.ids.some(i=>!S.leagues.includes(i))||a.mode!=='pick'&&sel.some(i=>!a.ids.includes(i)));
   if(!miss&&!diff){e.hidden=true;return}
   const old=`ผลด้านล่างเป็นของรอบ ${hhmm(a.at)} น. วันที่ ${dTh(a.date)}${a.names?` (ลีก: ${namesTxt(a.names)})`:''}`;
   e.hidden=false;e.innerHTML=miss?`<b>${esc(miss)}</b><br>${esc(old)} ไม่ใช่ของรอบที่เพิ่งกด`:`<b>${a.ids?'ผลด้านล่างไม่ตรงกับลีกหรือวันที่เลือกตอนนี้':'ผลด้านล่างอาจไม่ตรงกับลีกที่เลือกตอนนี้'}</b><br>${esc(old)} กด “วิเคราะห์” เพื่อทำใหม่`;
@@ -883,9 +1048,9 @@ function clearOdds(id){
 function drawList(){
   const a=S.analysis;
   $('#model').textContent=a?`วิเคราะห์เมื่อ ${dTh(a.at.slice(0,10))} ${new Date(a.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} น. · สำหรับวันที่ ${dTh(a.date)} · โมเดล ${a.model}${a.names?` · ลีกที่วิเคราะห์: ${namesTxt(a.names)}`:''}`:'';
-  $('#lh').textContent=a?`${a.matches.length} คู่ที่คัดมา`:'คู่ที่คัดมา';
+  $('#lh').textContent=a?`${a.matches.length} คู่ที่${a.mode==='pick'?'เลือกวิเคราะห์':'คัดมา'}`:'คู่ที่คัดมา';
   if(!a){$('#list').innerHTML='<p class="empty">ผลวิเคราะห์จะแสดงที่นี่</p>';syncClr();return}
-  const n=a.matches.length,tg=clampN(a.n||5),few=n<tg?`<div class="few"><p><b>ได้ ${n} คู่ จาก ${tg}</b>${a.note?` · ${esc(a.note)}`:''}</p><button class="btn" type="button" data-act="more"${busy?' disabled':''}>หาเพิ่มอีก ${tg-n} คู่</button></div>`:(a.note?`<p class="note">${esc(a.note)}</p>`:'');
+  const n=a.matches.length,tg=clampN(a.n||5),few=a.mode==='pick'?(a.missing?.length?`<p class="drop"><b>ไม่ได้ผล ${a.missing.length} คู่</b> ${esc(a.missing.join(' · '))}${a.note?` · ${esc(a.note)}`:''}</p>`:a.note?`<p class="note">${esc(a.note)}</p>`:''):n<tg?`<div class="few"><p><b>ได้ ${n} คู่ จาก ${tg}</b>${a.note?` · ${esc(a.note)}`:''}</p><button class="btn" type="button" data-act="more"${busy?' disabled':''}>หาเพิ่มอีก ${tg-n} คู่</button></div>`:(a.note?`<p class="note">${esc(a.note)}</p>`:'');
   const bk=a.matches.some(m=>m.backup)?'<p class="bkp"><b>มีผลจากรุ่นสำรอง (Haiku)</b> Sonnet ใช้ไม่ได้ตอนวิเคราะห์ (เช่น โควต้าหมด) ความแม่นยำน้อยกว่า กด “วิเคราะห์” ใหม่เมื่อโควต้ากลับมา</p>':'';
   const dr=a.dropped?.length?`<p class="drop"><b>รอบนี้ตัดออก</b> ${a.dropped.map(d=>`${esc(H(d))} – ${esc(A(d))}${d.kickoff<nowBKK()?' (เตะไปแล้ว)':''}`).join(' · ')}</p>`:'';
   $('#list').innerHTML=bk+dr+few+ranked().map(({m},i)=>item(m,i+1)).join('');
@@ -1059,8 +1224,18 @@ setInterval(drawFresh,60000);
 $('#run').title='วิเคราะห์ใหม่ทั้งหมดด้วยข้อมูลล่าสุด ถ้ามีผลเดิมของวันเดียวกัน จะบอกว่าคู่ไหนเข้าใหม่ ตัดออก หรือเปลี่ยน';
 $('#run').onclick=()=>{if(!busy&&S.leagues.length){$('#lgpanel').hidden=true;$('#lgbtn').setAttribute('aria-expanded','false');runMain()}};
 $('#stop').onclick=()=>ctl?.abort();
+const closeLg=()=>{$('#lgpanel').hidden=true;$('#lgbtn').setAttribute('aria-expanded','false')};
+$('#lgdone').onclick=()=>{closeLg();$('#howlab').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+$('#lgs').addEventListener('click',e=>{if(e.target.id==='showall'){showAll=true;drawLeagues()}});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;MODE=b.dataset.mode;try{localStorage.setItem('ball.mode',MODE)}catch(err){}drawFix()});
+$('#fxload').onclick=()=>{closeLg();loadFix()};
+$('#fx').addEventListener('click',e=>{if(busy)return;const id=e.target.id;
+  if(id==='fxall'||id==='fxnone'){fxSel=new Set(id==='fxall'?fxList().map(x=>x.id):[]);keepFix();drawFix()}
+  if(id==='fxre'){closeLg();loadFix()}
+  if(id==='fxrun'){closeLg();runPick()}});
+$('#fx').addEventListener('change',e=>{const x=e.target,ids=x.dataset.fx?[x.dataset.fx]:x.dataset.fxlg?fxList().filter(m=>m.lid===x.dataset.fxlg).map(m=>m.id):[];if(!ids.length)return;for(const i of ids)x.checked?fxSel.add(i):fxSel.delete(i);keepFix();drawFix()});
 $('#tgo').onclick=()=>{$('#toast').hidden=true;if(location.hash==='#history'){location.hash='';showTab()}document.querySelector('.z-sum')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
-$('#rgo').onclick=()=>{const j=S.job;if(!j||busy||!sample)return;if(j.mode==='more'&&!S.analysis){S.job=null;drawResume();return}runMain(j.mode==='more'?true:j.mode,{date:j.date,n:j.n})};
+$('#rgo').onclick=()=>{const j=S.job;if(!j||busy||!sample)return;if(j.mode==='pick'){runPick(j);return}if(j.mode==='more'&&!S.analysis){S.job=null;drawResume();return}runMain(j.mode==='more'?true:j.mode,{date:j.date,n:j.n})};
 $('#rno').onclick=()=>{S.job=null;saveNow();drawResume()};
 $('#top').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const id=b.dataset.go;S.open=id;drawList();document.getElementById(`c-${id}`)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
 const cvT={};
@@ -1106,7 +1281,7 @@ addEventListener('claude:export',e=>e.detail.setRows('#hist',[...picks].map(p=>(
 
 function start(d){
   S.date=todayBKK();if(d&&typeof d==='object'){d=copy(d)||{};if(Array.isArray(d.leagues))S.leagues=d.leagues;if(d.job&&d.job.at)S.job=d.job;if(d.analysis){S.analysis=d.analysis;S.odds=d.odds||{};S.open=null}}
-  loadLeagues();addNewLeagues();loadN();syncN();$('#date').value=S.date;DAY=loadDay(S.date);win();drawLeagues();drawAll();drawHist();showTab();drawResume();initClaude();
+  loadLeagues();addNewLeagues();loadN();syncN();$('#date').value=S.date;DAY=loadDay(S.date);win();drawLeagues();drawAll();drawHist();showTab();drawResume();if(location.hash!=='#history'){$('#lgpanel').hidden=false;$('#lgbtn').setAttribute('aria-expanded','true')}initClaude();
 }
 const h=window.claude?.hot;h?.snapshot?.(()=>S);
 h?.ready?h.ready(start):start(h?.data??{});
